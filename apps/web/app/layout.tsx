@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,8 +14,38 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Hubbert",
-  description: "Panel de administración de Hubbert",
+  metadataBase: new URL(SITE_URL),
+  title: {
+    default: `${SITE_NAME} · Bot de Discord gratis hecho en Chile`,
+    template: `%s · ${SITE_NAME}`,
+  },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  keywords: [
+    "bot de discord",
+    "bot discord en español",
+    "bot discord chile",
+    "bot de cumpleaños discord",
+    "embeds discord",
+    "mensajes de bienvenida discord",
+    "roles por reacción",
+    "tickets discord",
+    "recordatorios discord",
+    "panel web discord",
+  ],
+  openGraph: {
+    type: "website",
+    locale: "es_CL",
+    siteName: SITE_NAME,
+    url: "/",
+    title: `${SITE_NAME} · Bot de Discord gratis hecho en Chile`,
+    description: SITE_DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_NAME} · Bot de Discord gratis hecho en Chile`,
+    description: SITE_DESCRIPTION,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

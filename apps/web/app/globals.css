@@ -124,3 +124,24 @@
     animation: none;
   }
 }
+
+/* Barra de progreso del carrusel de funciones (homepage). */
+@keyframes showcase-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-showcase-progress {
+  transform-origin: left;
+  animation: showcase-progress var(--showcase-duration, 7s) linear both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-showcase-progress {
+    display: none;
+  }
+}
