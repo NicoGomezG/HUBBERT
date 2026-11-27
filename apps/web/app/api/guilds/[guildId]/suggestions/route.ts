@@ -3,6 +3,8 @@
 import { getGuildAccess } from "@/lib/guild-access";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { apiError, apiSuccess, guildAccessErrorResponse } from "@/lib/api-response";
+import { getLocale } from "@/lib/locale";
+import { translations } from "@/lib/i18n";
 import {
   SUGGESTION_CATEGORIES,
   SUGGESTION_DESCRIPTION_MAX,
@@ -10,6 +12,24 @@ import {
   SUGGESTION_TITLE_MAX,
   type SuggestionCategory as Category,
 } from "@/lib/suggestions";
+
+const TEXT = translations({
+  es: {
+    suggestionsUnavailable: "Las sugerencias no están disponibles en este momento.",
+    suggestionTitle: "Ponle un título a tu sugerencia.",
+    suggestionFailed: "No se pudo enviar la sugerencia. Intenta de nuevo en un rato.",
+    descriptionTooShort: (min: number) =>
+      `Cuéntanos un poco más: la descripción necesita al menos ${min} caracteres.`,
+    cooldown: (seconds: number) => `Espera ${seconds} s antes de mandar otra sugerencia.`,
+  },
+  en: {
+    suggestionsUnavailable: "Suggestions aren't available right now.",
+    suggestionTitle: "Give your suggestion a title.",
+    suggestionFailed: "Couldn't send the suggestion. Try again in a bit.",
+    descriptionTooShort: (min: number) => `Tell us a bit more: the description needs at least ${min} characters.`,
+    cooldown: (seconds: number) => `Wait ${seconds} s before sending another suggestion.`,
+  },
+});
 
 // Una sugerencia por usuario cada minuto. Vive en memoria del proceso: alcanza para frenar el doble click
 // y el spam casual (no es un límite global si hay varias instancias).
@@ -23,12 +43,13 @@ function text(value: unknown, max: number) {
 export async function POST(request: Request, { params }: { params: Promise<{ guildId: string }> }) {
   const { guildId } = await params;
   const access = await getGuildAccess(guildId);
-  if (!access.ok) return guildAccessErrorResponse(access.reason);
+  const locale = await getLocale();
+  if (!access.ok) return guildAccessErrorResponse(access.reason, locale);
 
   const webhookUrl = process.env.DISCORD_SUGGESTIONS_WEBHOOK_URL;
   if (!webhookUrl) {
     console.error("Falta la variable de entorno DISCORD_SUGGESTIONS_WEBHOOK_URL");
-    return apiError("NOT_CONFIGURED", "Las sugerencias no están disponibles en este momento.", 503);
+    return apiError("NOT_CONFIGURED", TEXT[locale].suggestionsUnavailable, 503);
   }
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
@@ -39,11 +60,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ gui
   const description = text(body?.description, SUGGESTION_DESCRIPTION_MAX);
   const wantsToDonate = body?.wantsToDonate === true;
 
-  if (title.length < 4) return apiError("VALIDATION_ERROR", "Ponle un título a tu sugerencia.", 400);
+  if (title.length < 4) return apiError("VALIDATION_ERROR", TEXT[locale].suggestionTitle, 400);
   if (description.length < SUGGESTION_DESCRIPTION_MIN) {
     return apiError(
       "VALIDATION_ERROR",
-      `Cuéntanos un poco más: la descripción necesita al menos ${SUGGESTION_DESCRIPTION_MIN} caracteres.`,
+      TEXT[locale].descriptionTooShort(SUGGESTION_DESCRIPTION_MIN),
       400
     );
   }
@@ -52,7 +73,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ gui
   const last = lastSentAt.get(access.discordId);
   if (last && now - last < COOLDOWN_MS) {
     const seconds = Math.ceil((COOLDOWN_MS - (now - last)) / 1000);
-    return apiError("RATE_LIMITED", `Espera ${seconds} s antes de mandar otra sugerencia.`, 429);
+    return apiError("RATE_LIMITED", TEXT[locale].cooldown(seconds), 429);
   }
 
   const user = await getCurrentUser();
@@ -96,11 +117,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ gui
     });
     if (!res.ok) {
       console.error("Discord webhook error:", res.status, await res.text());
-      return apiError("DISCORD_API_ERROR", "No se pudo enviar la sugerencia. Intenta de nuevo en un rato.", 502);
+      return apiError("DISCORD_API_ERROR", TEXT[locale].suggestionFailed, 502);
     }
   } catch (err) {
     console.error("Error enviando sugerencia a Discord:", err);
-    return apiError("DISCORD_API_ERROR", "No se pudo enviar la sugerencia. Intenta de nuevo en un rato.", 502);
+    return apiError("DISCORD_API_ERROR", TEXT[locale].suggestionFailed, 502);
   }
 
   lastSentAt.set(access.discordId, now);

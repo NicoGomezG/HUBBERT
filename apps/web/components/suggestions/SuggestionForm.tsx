@@ -10,10 +10,65 @@ import {
   type SuggestionCategory,
 } from "@/lib/suggestions";
 import { SettingRow, SettingsCard, Toggle, inputClass, labelClass } from "@/components/ui/settings";
+import { useLocale } from "@/components/LocaleProvider";
+import { translations } from "@/lib/i18n";
+import { localizeMessage } from "@/lib/validation-i18n";
+
+const TEXT = translations({
+  es: {
+    donate: "Donar con Mercado Pago ↗",
+    categories: { feature: "Nueva función", improvement: "Mejora", bug: "Error", other: "Otra" } as Record<SuggestionCategory, string>,
+    sendFailed: "No se pudo enviar la sugerencia. Intenta de nuevo en un rato.",
+    thanks: "¡Gracias! Tu sugerencia ya le llegó a NGZ.",
+    sentWithSupport: "Quedó marcada con 💜 apoyo. Cuando dones, la idea entra a la lista de prioridades.",
+    sentWithoutSupport: "Si quieres que tu idea avance más rápido, una donación ayuda a dedicarle tiempo.",
+    sendAnother: "Enviar otra sugerencia",
+    cardTitle: "Tu idea",
+    cardDescription: "Le llega directo al desarrollador de Hubbert por Discord.",
+    type: "Tipo",
+    title: "Título",
+    titlePlaceholderBug: "ej. El embed no se envía con imágenes WebP",
+    titlePlaceholder: "ej. Encuestas con botones",
+    description: "Descripción",
+    descriptionPlaceholderBug: "Qué hiciste, qué esperabas que pasara y qué pasó.",
+    descriptionPlaceholder: "Qué te gustaría que hiciera Hubbert y para qué lo usarías en tu servidor.",
+    minChars: (min: number, len: number) => `Mínimo ${min} caracteres (${len}/${min})`,
+    supportTitle: "💜 Quiero apoyar esta idea con una donación",
+    supportLabel: "Quiero apoyar esta idea con una donación",
+    supportDescription: "Tu sugerencia llega destacada y, cuando dones, entra a la lista de prioridades.",
+    sending: "Enviando…",
+    send: "Enviar sugerencia",
+  },
+  en: {
+    donate: "Donate with Mercado Pago ↗",
+    categories: { feature: "New feature", improvement: "Improvement", bug: "Bug", other: "Other" },
+    sendFailed: "Couldn't send the suggestion. Please try again in a bit.",
+    thanks: "Thanks! Your suggestion has reached NGZ.",
+    sentWithSupport: "It was flagged with 💜 support. Once you donate, the idea joins the priority list.",
+    sentWithoutSupport: "If you want your idea to move faster, a donation helps free up time for it.",
+    sendAnother: "Send another suggestion",
+    cardTitle: "Your idea",
+    cardDescription: "It goes straight to Hubbert's developer on Discord.",
+    type: "Type",
+    title: "Title",
+    titlePlaceholderBug: "e.g. The embed isn't sent with WebP images",
+    titlePlaceholder: "e.g. Polls with buttons",
+    description: "Description",
+    descriptionPlaceholderBug: "What you did, what you expected to happen and what happened.",
+    descriptionPlaceholder: "What you'd like Hubbert to do and how you'd use it in your server.",
+    minChars: (min: number, len: number) => `At least ${min} characters (${len}/${min})`,
+    supportTitle: "💜 I want to support this idea with a donation",
+    supportLabel: "I want to support this idea with a donation",
+    supportDescription: "Your suggestion gets highlighted and, once you donate, it joins the priority list.",
+    sending: "Sending…",
+    send: "Send suggestion",
+  },
+});
 
 const CATEGORY_IDS = Object.keys(SUGGESTION_CATEGORIES) as SuggestionCategory[];
 
 export function DonateButton({ className = "" }: { className?: string }) {
+  const t = TEXT[useLocale()];
   return (
     <a
       href={MERCADOPAGO_URL}
@@ -21,12 +76,14 @@ export function DonateButton({ className = "" }: { className?: string }) {
       rel="noopener noreferrer"
       className={`inline-flex w-fit items-center gap-2 rounded-lg bg-[#00b1ea] px-4 py-2 text-sm font-medium text-white hover:bg-[#0092c4] ${className}`}
     >
-      Donar con Mercado Pago ↗
+      {t.donate}
     </a>
   );
 }
 
 export function SuggestionForm({ guildId }: { guildId: string }) {
+  const locale = useLocale();
+  const t = TEXT[locale];
   const [category, setCategory] = useState<SuggestionCategory>("feature");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -53,7 +110,7 @@ export function SuggestionForm({ guildId }: { guildId: string }) {
     setSending(false);
 
     if (!json?.success) {
-      setError(json?.error?.message ?? "No se pudo enviar la sugerencia. Intenta de nuevo en un rato.");
+      setError(json?.error?.message ? localizeMessage(json.error.message, locale) : t.sendFailed);
       return;
     }
     setSent({ wantsToDonate });
@@ -68,11 +125,11 @@ export function SuggestionForm({ guildId }: { guildId: string }) {
         <div className="flex flex-col items-start gap-3 py-2">
           <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/12 text-lg">✓</span>
           <div>
-            <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">¡Gracias! Tu sugerencia ya le llegó a NGZ.</p>
+            <p className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">{t.thanks}</p>
             <p className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
               {sent.wantsToDonate
-                ? "Quedó marcada con 💜 apoyo. Cuando dones, la idea entra a la lista de prioridades."
-                : "Si quieres que tu idea avance más rápido, una donación ayuda a dedicarle tiempo."}
+                ? t.sentWithSupport
+                : t.sentWithoutSupport}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -82,7 +139,7 @@ export function SuggestionForm({ guildId }: { guildId: string }) {
               onClick={() => setSent(null)}
               className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-900"
             >
-              Enviar otra sugerencia
+              {t.sendAnother}
             </button>
           </div>
         </div>
@@ -92,10 +149,10 @@ export function SuggestionForm({ guildId }: { guildId: string }) {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <SettingsCard title="Tu idea" description="Le llega directo al desarrollador de Hubbert por Discord.">
+      <SettingsCard title={t.cardTitle} description={t.cardDescription}>
         <div className="flex flex-col gap-1.5">
           <span className={labelClass} id="suggestion-type">
-            Tipo
+            {t.type}
           </span>
           <div role="radiogroup" aria-labelledby="suggestion-type" className="flex flex-wrap gap-1.5">
             {CATEGORY_IDS.map((id) => {
@@ -115,7 +172,7 @@ export function SuggestionForm({ guildId }: { guildId: string }) {
                   }`}
                 >
                   <span aria-hidden>{cat.emoji}</span>
-                  {cat.label}
+                  {t.categories[id]}
                 </button>
               );
             })}
@@ -124,7 +181,7 @@ export function SuggestionForm({ guildId }: { guildId: string }) {
 
         <div className="flex flex-col gap-1">
           <label className={labelClass} htmlFor="suggestion-title">
-            Título
+            {t.title}
           </label>
           <input
             id="suggestion-title"
@@ -132,7 +189,7 @@ export function SuggestionForm({ guildId }: { guildId: string }) {
             value={title}
             maxLength={SUGGESTION_TITLE_MAX}
             placeholder={
-              category === "bug" ? "ej. El embed no se envía con imágenes WebP" : "ej. Encuestas con botones"
+              category === "bug" ? t.titlePlaceholderBug : t.titlePlaceholder
             }
             onChange={(e) => setTitle(e.target.value)}
           />
@@ -140,7 +197,7 @@ export function SuggestionForm({ guildId }: { guildId: string }) {
 
         <div className="flex flex-col gap-1">
           <label className={labelClass} htmlFor="suggestion-description">
-            Descripción
+            {t.description}
           </label>
           <textarea
             id="suggestion-description"
@@ -150,8 +207,8 @@ export function SuggestionForm({ guildId }: { guildId: string }) {
             maxLength={SUGGESTION_DESCRIPTION_MAX}
             placeholder={
               category === "bug"
-                ? "Qué hiciste, qué esperabas que pasara y qué pasó."
-                : "Qué te gustaría que hiciera Hubbert y para qué lo usarías en tu servidor."
+                ? t.descriptionPlaceholderBug
+                : t.descriptionPlaceholder
             }
             onChange={(e) => setDescription(e.target.value)}
           />
@@ -163,7 +220,7 @@ export function SuggestionForm({ guildId }: { guildId: string }) {
             }`}
           >
             {descriptionLength < SUGGESTION_DESCRIPTION_MIN
-              ? `Mínimo ${SUGGESTION_DESCRIPTION_MIN} caracteres (${descriptionLength}/${SUGGESTION_DESCRIPTION_MIN})`
+              ? t.minChars(SUGGESTION_DESCRIPTION_MIN, descriptionLength)
               : `${description.length}/${SUGGESTION_DESCRIPTION_MAX}`}
           </p>
         </div>
@@ -171,10 +228,10 @@ export function SuggestionForm({ guildId }: { guildId: string }) {
 
       <SettingsCard flush>
         <SettingRow
-          title="💜 Quiero apoyar esta idea con una donación"
-          description="Tu sugerencia llega destacada y, cuando dones, entra a la lista de prioridades."
+          title={t.supportTitle}
+          description={t.supportDescription}
         >
-          <Toggle checked={wantsToDonate} onChange={setWantsToDonate} label="Quiero apoyar esta idea con una donación" />
+          <Toggle checked={wantsToDonate} onChange={setWantsToDonate} label={t.supportLabel} />
         </SettingRow>
       </SettingsCard>
 
@@ -185,7 +242,7 @@ export function SuggestionForm({ guildId }: { guildId: string }) {
         disabled={!canSend}
         className="w-fit rounded-lg bg-accent px-4 py-2 text-sm font-medium text-white hover:bg-accent-strong disabled:opacity-50"
       >
-        {sending ? "Enviando…" : "Enviar sugerencia"}
+        {sending ? t.sending : t.send}
       </button>
     </form>
   );

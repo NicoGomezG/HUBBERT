@@ -5,6 +5,88 @@ import { useRouter } from "next/navigation";
 import { REACTION_ROLE_MAX_OPTIONS, REACTION_ROLE_MODES } from "@hubbert/modules/client";
 import { EmbedPreview } from "@/components/embeds/EmbedPreview";
 import { MessageEditor } from "@/components/ui/MessageEditor";
+import { useLocale } from "@/components/LocaleProvider";
+import { translations } from "@/lib/i18n";
+import { localizeMessage } from "@/lib/validation-i18n";
+
+const TEXT = translations({
+  es: {
+    roleFallback: "rol",
+    sender: "Remitente (opcional)",
+    name: "Nombre",
+    avatar: "Avatar (URL)",
+    senderHelp:
+      "Cambia el nombre y la foto con que aparece el panel (se publica por webhook; el bot necesita Gestionar webhooks). Déjalo vacío para publicarlo como Hubbert.",
+    title: "Título",
+    description: "Descripción",
+    descriptionHelp: "Debajo de la descripción se agrega automáticamente la lista de emojis con su rol.",
+    color: "Color del panel",
+    image: "Imagen debajo (URL, opcional)",
+    mode: "Modo",
+    modes: {
+      multiple: { label: "Múltiple", description: "Cada miembro puede tener varios roles del panel." },
+      single: { label: "Único", description: "Al elegir un rol se le quitan los demás del panel." },
+    } as Record<string, { label: string; description: string }>,
+    emojisAndRoles: (n: number, max: number) => `Emojis y roles (${n}/${max})`,
+    chooseRole: "Elegir rol…",
+    aboveBot: " (por encima del bot)",
+    optionalText: "Texto opcional",
+    remove: "Quitar",
+    addEmoji: "+ Agregar emoji",
+    serverEmojis: "Emojis de este servidor — haz clic para usarlo en la fila seleccionada:",
+    disabledHelp:
+      "Si un rol aparece deshabilitado, mueve el rol de Hubbert más arriba en Configuración del servidor → Roles.",
+    channel: "Canal donde publicarlo",
+    chooseChannel: "Elegir canal…",
+    repostNote:
+      "Cambiaste el remitente o el canal: Discord no permite editar eso en un mensaje ya enviado, así que el panel se va a borrar y publicar de nuevo. Los roles que los miembros ya tienen se mantienen, pero se pierden los contadores de reacciones.",
+    editNote:
+      "Se edita el mismo mensaje. Si quitas un emoji, se borran sus reacciones, pero los miembros conservan el rol que ya tenían.",
+    saving: "Guardando…",
+    publishing: "Publicando…",
+    saveChanges: "Guardar cambios",
+    publish: "Publicar panel",
+    preview: "Vista previa",
+  },
+  en: {
+    roleFallback: "role",
+    sender: "Sender (optional)",
+    name: "Name",
+    avatar: "Avatar (URL)",
+    senderHelp:
+      "Changes the name and picture the panel is shown with (it's posted through a webhook; the bot needs Manage Webhooks). Leave it empty to post it as Hubbert.",
+    title: "Title",
+    description: "Description",
+    descriptionHelp: "The list of emojis and their roles is added automatically below the description.",
+    color: "Panel color",
+    image: "Image below (URL, optional)",
+    mode: "Mode",
+    modes: {
+      multiple: { label: "Multiple", description: "Each member can have several roles from the panel." },
+      single: { label: "Single", description: "Picking a role removes the other roles from the panel." },
+    },
+    emojisAndRoles: (n: number, max: number) => `Emojis and roles (${n}/${max})`,
+    chooseRole: "Choose role…",
+    aboveBot: " (above the bot)",
+    optionalText: "Optional text",
+    remove: "Remove",
+    addEmoji: "+ Add emoji",
+    serverEmojis: "This server's emojis — click one to use it in the selected row:",
+    disabledHelp:
+      "If a role is disabled, move Hubbert's role higher in Server Settings → Roles.",
+    channel: "Channel to post it in",
+    chooseChannel: "Choose channel…",
+    repostNote:
+      "You changed the sender or the channel: Discord doesn't allow editing that on a message already sent, so the panel will be deleted and posted again. Members keep the roles they already have, but the reaction counts are lost.",
+    editNote:
+      "The same message is edited. If you remove an emoji, its reactions are deleted, but members keep the role they already had.",
+    saving: "Saving…",
+    publishing: "Publishing…",
+    saveChanges: "Save changes",
+    publish: "Publish panel",
+    preview: "Preview",
+  },
+});
 
 interface Channel {
   id: string;
@@ -62,6 +144,8 @@ export function ReactionRolePanelForm({
   initial?: ReactionRolePanelInitial;
 }) {
   const router = useRouter();
+  const locale = useLocale();
+  const t = TEXT[locale];
   const [channels, setChannels] = useState<Channel[]>([]);
   const [roles, setRoles] = useState<Role[]>([]);
   const [emojis, setEmojis] = useState<GuildEmoji[]>([]);
@@ -106,7 +190,7 @@ export function ReactionRolePanelForm({
       .filter((o) => o.emoji || o.roleId)
       .map(
         (o) =>
-          `${previewEmoji(o.emoji) || "❔"} — @${roleName.get(o.roleId) ?? "rol"}${o.label ? ` · ${o.label}` : ""}`
+          `${previewEmoji(o.emoji) || "❔"} — @${roleName.get(o.roleId) ?? t.roleFallback}${o.label ? ` · ${o.label}` : ""}`
       );
     return {
       title,
@@ -118,7 +202,7 @@ export function ReactionRolePanelForm({
       senderAvatarUrl,
       fields: [],
     };
-  }, [title, description, color, imageUrl, mode, senderName, senderAvatarUrl, options, roles]);
+  }, [title, description, color, imageUrl, mode, senderName, senderAvatarUrl, options, roles, t]);
 
   const senderChanged =
     initial != null &&
@@ -167,7 +251,7 @@ export function ReactionRolePanelForm({
     setSaving(false);
 
     if (!json.success) {
-      setError(json.error.message);
+      setError(localizeMessage(json.error.message, locale));
       return;
     }
 
@@ -183,10 +267,10 @@ export function ReactionRolePanelForm({
     <div className="grid grid-cols-1 gap-8 xl:grid-cols-2">
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <div className="flex flex-col gap-2 rounded-md border border-zinc-200 p-3 dark:border-zinc-800">
-          <p className={labelClass}>Remitente (opcional)</p>
+          <p className={labelClass}>{t.sender}</p>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="flex flex-col gap-1">
-              <label className={labelClass}>Nombre</label>
+              <label className={labelClass}>{t.name}</label>
               <input
                 className={inputClass}
                 value={senderName}
@@ -196,7 +280,7 @@ export function ReactionRolePanelForm({
               />
             </div>
             <div className="flex flex-col gap-1">
-              <label className={labelClass}>Avatar (URL)</label>
+              <label className={labelClass}>{t.avatar}</label>
               <input
                 className={inputClass}
                 value={senderAvatarUrl}
@@ -206,18 +290,17 @@ export function ReactionRolePanelForm({
             </div>
           </div>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Cambia el nombre y la foto con que aparece el panel (se publica por webhook; el bot necesita Gestionar
-            webhooks). Déjalo vacío para publicarlo como Hubbert.
+            {t.senderHelp}
           </p>
         </div>
 
         <div className="flex flex-col gap-1">
-          <label className={labelClass}>Título</label>
+          <label className={labelClass}>{t.title}</label>
           <input className={inputClass} value={title} onChange={(e) => setTitle(e.target.value)} required />
         </div>
 
         <div className="flex flex-col gap-1">
-          <label className={labelClass}>Descripción</label>
+          <label className={labelClass}>{t.description}</label>
           <MessageEditor
             guildId={guildId}
             rows={3}
@@ -225,13 +308,13 @@ export function ReactionRolePanelForm({
             onChange={setDescription}
           />
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Debajo de la descripción se agrega automáticamente la lista de emojis con su rol.
+            {t.descriptionHelp}
           </p>
         </div>
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1">
-            <label className={labelClass}>Color del panel</label>
+            <label className={labelClass}>{t.color}</label>
             <input
               type="color"
               className="h-9 w-full rounded-md border border-zinc-300 dark:border-zinc-700"
@@ -240,7 +323,7 @@ export function ReactionRolePanelForm({
             />
           </div>
           <div className="flex flex-col gap-1">
-            <label className={labelClass}>Imagen debajo (URL, opcional)</label>
+            <label className={labelClass}>{t.image}</label>
             <input
               className={inputClass}
               value={imageUrl}
@@ -251,7 +334,7 @@ export function ReactionRolePanelForm({
         </div>
 
         <div className="flex flex-col gap-1">
-          <label className={labelClass}>Modo</label>
+          <label className={labelClass}>{t.mode}</label>
           <div className="grid gap-2 sm:grid-cols-2">
             {REACTION_ROLE_MODES.map((m) => (
               <label
@@ -268,9 +351,9 @@ export function ReactionRolePanelForm({
                     checked={mode === m.value}
                     onChange={() => setMode(m.value)}
                   />
-                  {m.label}
+                  {t.modes[m.value]?.label ?? m.label}
                 </span>
-                <span className="text-xs text-zinc-500 dark:text-zinc-400">{m.description}</span>
+                <span className="text-xs text-zinc-500 dark:text-zinc-400">{t.modes[m.value]?.description ?? m.description}</span>
               </label>
             ))}
           </div>
@@ -278,7 +361,7 @@ export function ReactionRolePanelForm({
 
         <div className="flex flex-col gap-2">
           <label className={labelClass}>
-            Emojis y roles ({options.length}/{REACTION_ROLE_MAX_OPTIONS})
+            {t.emojisAndRoles(options.length, REACTION_ROLE_MAX_OPTIONS)}
           </label>
 
           {options.map((row, index) => (
@@ -298,17 +381,17 @@ export function ReactionRolePanelForm({
                 onChange={(e) => updateRow(index, { roleId: e.target.value })}
                 required
               >
-                <option value="">Elegir rol…</option>
+                <option value="">{t.chooseRole}</option>
                 {roles.map((r) => (
                   <option key={r.id} value={r.id} disabled={!r.assignable}>
                     @{r.name}
-                    {r.assignable ? "" : " (por encima del bot)"}
+                    {r.assignable ? "" : t.aboveBot}
                   </option>
                 ))}
               </select>
               <input
                 className={inputClass}
-                placeholder="Texto opcional"
+                placeholder={t.optionalText}
                 value={row.label}
                 maxLength={100}
                 onFocus={() => setActiveRow(index)}
@@ -319,7 +402,7 @@ export function ReactionRolePanelForm({
                 onClick={() => removeRow(index)}
                 disabled={options.length === 1}
                 className="px-2 text-sm text-red-600 hover:underline disabled:opacity-30 dark:text-red-400"
-                aria-label="Quitar"
+                aria-label={t.remove}
               >
                 ✕
               </button>
@@ -332,13 +415,13 @@ export function ReactionRolePanelForm({
             disabled={options.length >= REACTION_ROLE_MAX_OPTIONS}
             className="w-fit text-sm font-medium text-[#5865F2] hover:underline disabled:opacity-50"
           >
-            + Agregar emoji
+            {t.addEmoji}
           </button>
 
           {emojis.length > 0 && (
             <div className="flex flex-col gap-1">
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Emojis de este servidor — haz clic para usarlo en la fila seleccionada:
+                {t.serverEmojis}
               </p>
               <div className="flex flex-wrap gap-1">
                 {emojis.map((emoji) => (
@@ -358,14 +441,14 @@ export function ReactionRolePanelForm({
           )}
 
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            Si un rol aparece deshabilitado, mueve el rol de Hubbert más arriba en Configuración del servidor → Roles.
+            {t.disabledHelp}
           </p>
         </div>
 
         <div className="flex max-w-md flex-col gap-1">
-          <label className={labelClass}>Canal donde publicarlo</label>
+          <label className={labelClass}>{t.channel}</label>
           <select className={inputClass} value={channelId} onChange={(e) => setChannelId(e.target.value)} required>
-            <option value="">Elegir canal…</option>
+            <option value="">{t.chooseChannel}</option>
             {channels.map((c) => (
               <option key={c.id} value={c.id}>
                 #{c.name}
@@ -377,8 +460,8 @@ export function ReactionRolePanelForm({
         {initial && (
           <p className="rounded-md bg-zinc-50 p-3 text-xs text-zinc-600 dark:bg-zinc-900 dark:text-zinc-400">
             {senderChanged
-              ? "Cambiaste el remitente o el canal: Discord no permite editar eso en un mensaje ya enviado, así que el panel se va a borrar y publicar de nuevo. Los roles que los miembros ya tienen se mantienen, pero se pierden los contadores de reacciones."
-              : "Se edita el mismo mensaje. Si quitas un emoji, se borran sus reacciones, pero los miembros conservan el rol que ya tenían."}
+              ? t.repostNote
+              : t.editNote}
           </p>
         )}
 
@@ -389,12 +472,12 @@ export function ReactionRolePanelForm({
           disabled={saving || !channelId}
           className="w-fit rounded-md bg-[#5865F2] px-4 py-2 text-sm font-medium text-white hover:bg-[#4752C4] disabled:opacity-50"
         >
-          {saving ? (initial ? "Guardando…" : "Publicando…") : initial ? "Guardar cambios" : "Publicar panel"}
+          {saving ? (initial ? t.saving : t.publishing) : initial ? t.saveChanges : t.publish}
         </button>
       </form>
 
       <div className="xl:sticky xl:top-6 xl:self-start">
-        <p className={`${labelClass} mb-2`}>Vista previa</p>
+        <p className={`${labelClass} mb-2`}>{t.preview}</p>
         <EmbedPreview data={previewData} />
       </div>
     </div>

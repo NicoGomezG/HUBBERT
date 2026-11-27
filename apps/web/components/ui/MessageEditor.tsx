@@ -1,6 +1,53 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useLocale } from "@/components/LocaleProvider";
+import { translations } from "@/lib/i18n";
+
+const TEXT = translations({
+  es: {
+    formats: {
+      bold: "Negrita (Ctrl+B)",
+      italic: "Cursiva (Ctrl+I)",
+      underline: "Subrayado (Ctrl+U)",
+      strike: "Tachado",
+      code: "Código",
+      spoiler: "Spoiler",
+    },
+    categories: {
+      faces: "Caras",
+      gestures: "Gestos",
+      hearts: "Corazones",
+      celebration: "Celebración",
+      objects: "Objetos",
+      symbols: "Símbolos",
+    },
+    insertEmoji: "Insertar emoji",
+    loadingEmojis: "Cargando emojis del servidor…",
+    fromServer: "Del servidor",
+  },
+  en: {
+    formats: {
+      bold: "Bold (Ctrl+B)",
+      italic: "Italic (Ctrl+I)",
+      underline: "Underline (Ctrl+U)",
+      strike: "Strikethrough",
+      code: "Code",
+      spoiler: "Spoiler",
+    },
+    categories: {
+      faces: "Faces",
+      gestures: "Gestures",
+      hearts: "Hearts",
+      celebration: "Celebration",
+      objects: "Objects",
+      symbols: "Symbols",
+    },
+    insertEmoji: "Insert emoji",
+    loadingEmojis: "Loading server emojis…",
+    fromServer: "From this server",
+  },
+});
 
 interface GuildEmoji {
   id: string;
@@ -11,37 +58,37 @@ interface GuildEmoji {
 
 // Formatos de Markdown que Discord entiende. `wrap` rodea la selección.
 const FORMATS = [
-  { label: "B", title: "Negrita (Ctrl+B)", wrap: "**", key: "b", className: "font-bold" },
-  { label: "I", title: "Cursiva (Ctrl+I)", wrap: "*", key: "i", className: "italic" },
-  { label: "U", title: "Subrayado (Ctrl+U)", wrap: "__", key: "u", className: "underline" },
-  { label: "S", title: "Tachado", wrap: "~~", key: null, className: "line-through" },
-  { label: "</>", title: "Código", wrap: "`", key: null, className: "font-mono text-[11px]" },
-  { label: "▮", title: "Spoiler", wrap: "||", key: null, className: "" },
+  { label: "B", title: "bold", wrap: "**", key: "b", className: "font-bold" },
+  { label: "I", title: "italic", wrap: "*", key: "i", className: "italic" },
+  { label: "U", title: "underline", wrap: "__", key: "u", className: "underline" },
+  { label: "S", title: "strike", wrap: "~~", key: null, className: "line-through" },
+  { label: "</>", title: "code", wrap: "`", key: null, className: "font-mono text-[11px]" },
+  { label: "▮", title: "spoiler", wrap: "||", key: null, className: "" },
 ] as const;
 
-const EMOJI_CATEGORIES: { name: string; emojis: string[] }[] = [
+const EMOJI_CATEGORIES: { name: keyof (typeof TEXT)["es"]["categories"]; emojis: string[] }[] = [
   {
-    name: "Caras",
+    name: "faces",
     emojis: "😀 😃 😄 😁 😆 😅 😂 🤣 😊 😇 🙂 😉 😍 🥰 😘 😋 😛 😜 🤪 😎 🤩 🥳 😏 😒 😔 😢 😭 😤 😠 😡 🤯 😳 🥺 😱 🤔 🤫 🤭 🙄 😴 🤤 😷 🤒 🤠 🤡 👻 💀 👽 🤖 💩".split(" "),
   },
   {
-    name: "Gestos",
+    name: "gestures",
     emojis: "👋 🤚 ✋ 👌 🤌 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ 👍 👎 ✊ 👊 👏 🙌 👐 🤝 🙏 💪 👀 🧠 🫶".split(" "),
   },
   {
-    name: "Corazones",
+    name: "hearts",
     emojis: "❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝".split(" "),
   },
   {
-    name: "Celebración",
+    name: "celebration",
     emojis: "🎉 🎊 🎈 🎂 🎁 🎀 🏆 🥇 🥈 🥉 🏅 🎖️ ⭐ 🌟 ✨ 💫 🔥 💥 🎆 🎇".split(" "),
   },
   {
-    name: "Objetos",
+    name: "objects",
     emojis: "📢 📣 🔔 🔕 📌 📍 📎 📝 📅 📆 ⏰ ⌛ 💡 🔒 🔓 🔑 🛡️ ⚙️ 🔧 🎮 🎧 🎵 🎶 📷 🎬 📺 💻 📱 💰 💎".split(" "),
   },
   {
-    name: "Símbolos",
+    name: "symbols",
     emojis: "✅ ☑️ ✔️ ❌ ❎ ⚠️ ⛔ 🚫 ❓ ❔ ❗ ❕ ‼️ 💯 🆕 🆗 🆙 🔴 🟠 🟡 🟢 🔵 🟣 ⚫ ⚪ ➡️ ⬅️ ⬆️ ⬇️ 🔗".split(" "),
   },
 ];
@@ -65,6 +112,7 @@ export function MessageEditor({
   onChange: (value: string) => void;
   guildId?: string;
 } & Omit<React.TextareaHTMLAttributes<HTMLTextAreaElement>, "value" | "onChange">) {
+  const t = TEXT[useLocale()];
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -149,8 +197,8 @@ export function MessageEditor({
           <button
             key={f.wrap}
             type="button"
-            title={f.title}
-            aria-label={f.title}
+            title={t.formats[f.title]}
+            aria-label={t.formats[f.title]}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => wrap(f.wrap)}
             className={`${toolbarButton} ${f.className}`}
@@ -162,8 +210,8 @@ export function MessageEditor({
         <div ref={pickerRef} className="relative">
           <button
             type="button"
-            title="Insertar emoji"
-            aria-label="Insertar emoji"
+            title={t.insertEmoji}
+            aria-label={t.insertEmoji}
             aria-expanded={pickerOpen}
             onMouseDown={(e) => e.preventDefault()}
             onClick={() => setPickerOpen((o) => !o)}
@@ -174,10 +222,10 @@ export function MessageEditor({
           {pickerOpen && (
             <div className="absolute top-full left-0 z-20 mt-1 max-h-72 w-72 overflow-y-auto rounded-lg border border-zinc-200 bg-white p-2 shadow-xl dark:border-zinc-800 dark:bg-zinc-900">
               {guildId && guildEmojis === null && (
-                <p className="px-1 py-1 text-xs text-zinc-500 dark:text-zinc-400">Cargando emojis del servidor…</p>
+                <p className="px-1 py-1 text-xs text-zinc-500 dark:text-zinc-400">{t.loadingEmojis}</p>
               )}
               {guildEmojis && guildEmojis.length > 0 && (
-                <EmojiSection name="Del servidor">
+                <EmojiSection name={t.fromServer}>
                   {guildEmojis.map((emoji) => (
                     <button
                       key={emoji.id}
@@ -194,7 +242,7 @@ export function MessageEditor({
                 </EmojiSection>
               )}
               {EMOJI_CATEGORIES.map((cat) => (
-                <EmojiSection key={cat.name} name={cat.name}>
+                <EmojiSection key={cat.name} name={t.categories[cat.name]}>
                   {cat.emojis.map((emoji) => (
                     <button
                       key={emoji}

@@ -4,11 +4,49 @@ import Link from "next/link";
 import { useState } from "react";
 import { SubmitToggle } from "@/components/ui/SubmitToggle";
 import { inputClass } from "@/components/ui/settings";
+import { useLocale } from "@/components/LocaleProvider";
+import { translations } from "@/lib/i18n";
 
-const MONTHS = [
-  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
-];
+const TEXT = translations({
+  es: {
+    months: [
+      "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+      "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
+    ],
+    today: "Hoy",
+    tomorrow: "Mañana",
+    inDays: (n: number) => `En ${n} días`,
+    turns: (age: number) => ` · cumple ${age}`,
+    deactivate: (name: string) => `Desactivar ${name}`,
+    activate: (name: string) => `Activar ${name}`,
+    moreActions: "Más acciones",
+    edit: "Editar",
+    delete: "Eliminar",
+    searchPlaceholder: "Buscar por nombre…",
+    searchLabel: "Buscar cumpleaños",
+    thisMonth: "Este mes",
+  },
+  en: {
+    months: [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December",
+    ],
+    today: "Today",
+    tomorrow: "Tomorrow",
+    inDays: (n: number) => `In ${n} days`,
+    turns: (age: number) => ` · turns ${age}`,
+    deactivate: (name: string) => `Deactivate ${name}`,
+    activate: (name: string) => `Activate ${name}`,
+    moreActions: "More actions",
+    edit: "Edit",
+    delete: "Delete",
+    searchPlaceholder: "Search by name…",
+    searchLabel: "Search birthdays",
+    thisMonth: "This month",
+  },
+});
+
+type Text = (typeof TEXT)["es"];
 
 export interface BirthdayItem {
   id: string;
@@ -36,10 +74,10 @@ function daysUntil(b: { day: number; month: number }, today: Today) {
   return Math.round((next - Date.UTC(today.year, today.month - 1, today.day)) / 86_400_000);
 }
 
-function whenLabel(n: number) {
-  if (n === 0) return "Hoy";
-  if (n === 1) return "Mañana";
-  return `En ${n} días`;
+function whenLabel(n: number, t: Text) {
+  if (n === 0) return t.today;
+  if (n === 1) return t.tomorrow;
+  return t.inDays(n);
 }
 
 function Initial({ name }: { name: string }) {
@@ -54,6 +92,7 @@ function Initial({ name }: { name: string }) {
 }
 
 function Row({ b, guildId, today }: { b: BirthdayItem; guildId: string; today: { day: number; month: number; year: number } }) {
+  const t = TEXT[useLocale()];
   const n = daysUntil(b, today);
   return (
     <li className="grid grid-cols-[2rem_minmax(0,1fr)_auto_auto] items-center gap-3 border-t border-zinc-200 py-2.5 pr-3 pl-4 first:border-t-0 sm:pl-9 dark:border-zinc-800">
@@ -65,18 +104,18 @@ function Row({ b, guildId, today }: { b: BirthdayItem; guildId: string; today: {
             <span className="truncate">{b.displayName}</span>
             {n === 0 && (
               <span className="rounded-full bg-emerald-500/12 px-1.5 py-px text-[10.5px] font-medium text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-400">
-                Hoy 🎂
+                {t.today} 🎂
               </span>
             )}
           </p>
           <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">
-            {whenLabel(n)}
-            {b.year ? ` · cumple ${nextBirthdayYear(b, today) - b.year}` : ""} · #{b.channelLabel}
+            {whenLabel(n, t)}
+            {b.year ? t.turns(nextBirthdayYear(b, today) - b.year) : ""} · #{b.channelLabel}
           </p>
         </div>
       </div>
       <form action={b.toggleAction} className="flex">
-        <SubmitToggle checked={b.isActive} label={b.isActive ? `Desactivar ${b.displayName}` : `Activar ${b.displayName}`} />
+        <SubmitToggle checked={b.isActive} label={b.isActive ? t.deactivate(b.displayName) : t.activate(b.displayName)} />
       </form>
       <RowMenu editHref={`/servers/${guildId}/birthdays/${b.id}`} deleteAction={b.deleteAction} />
     </li>
@@ -84,12 +123,13 @@ function Row({ b, guildId, today }: { b: BirthdayItem; guildId: string; today: {
 }
 
 function RowMenu({ editHref, deleteAction }: { editHref: string; deleteAction: () => Promise<void> }) {
+  const t = TEXT[useLocale()];
   const [open, setOpen] = useState(false);
   return (
     <div className="relative">
       <button
         type="button"
-        aria-label="Más acciones"
+        aria-label={t.moreActions}
         aria-expanded={open}
         onClick={() => setOpen((o) => !o)}
         onBlur={(e) => {
@@ -105,14 +145,14 @@ function RowMenu({ editHref, deleteAction }: { editHref: string; deleteAction: (
             href={editHref}
             className="rounded-md px-2 py-1.5 text-sm text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-900"
           >
-            Editar
+            {t.edit}
           </Link>
           <form action={deleteAction}>
             <button
               type="submit"
               className="w-full rounded-md px-2 py-1.5 text-left text-sm text-red-600 hover:bg-red-500/10 dark:text-red-400"
             >
-              Eliminar
+              {t.delete}
             </button>
           </form>
         </div>
@@ -131,6 +171,7 @@ export function BirthdayMonths({
   birthdays: BirthdayItem[];
   today: { day: number; month: number; year: number };
 }) {
+  const t = TEXT[useLocale()];
   const [query, setQuery] = useState("");
   // Meses abiertos/cerrados por el usuario; si no tocó uno, se abre el actual y el siguiente.
   const [toggled, setToggled] = useState<Record<number, boolean>>({});
@@ -142,8 +183,8 @@ export function BirthdayMonths({
     <div className="flex flex-col gap-3">
       <input
         className={inputClass}
-        placeholder="Buscar por nombre…"
-        aria-label="Buscar cumpleaños"
+        placeholder={t.searchPlaceholder}
+        aria-label={t.searchLabel}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
@@ -178,11 +219,11 @@ export function BirthdayMonths({
                 <span
                   className={`text-sm font-semibold ${empty ? "text-zinc-400 dark:text-zinc-600" : "text-zinc-900 dark:text-zinc-50"}`}
                 >
-                  {MONTHS[m - 1]}
+                  {t.months[m - 1]}
                 </span>
                 {m === today.month && (
                   <span className="rounded-full bg-accent/10 px-1.5 py-px text-[10.5px] font-medium text-accent">
-                    Este mes
+                    {t.thisMonth}
                   </span>
                 )}
                 <span className="ml-auto flex items-center gap-2.5">

@@ -5,6 +5,9 @@ import { useRouter } from "next/navigation";
 import { BIRTHDAY_MESSAGE_VARIABLES } from "@hubbert/modules/client";
 import { SettingRow, SettingsCard, Toggle } from "@/components/ui/settings";
 import { MessageEditor } from "@/components/ui/MessageEditor";
+import { useLocale } from "@/components/LocaleProvider";
+import { translations } from "@/lib/i18n";
+import { localizeMessage } from "@/lib/validation-i18n";
 
 interface Member {
   id: string;
@@ -17,10 +20,56 @@ interface Channel {
   name: string;
 }
 
-const MONTHS = [
-  "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
-  "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
-];
+const TEXT = translations({
+  es: {
+    months: [
+      "Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio",
+      "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre",
+    ],
+    member: "Miembro",
+    chooseMember: "Elegir miembro…",
+    day: "Día",
+    month: "Mes",
+    yearOptional: "Año (opcional)",
+    channel: "Canal para la felicitación",
+    defaultChannel: "Usar el canal por defecto del servidor",
+    customMessage: "Mensaje personalizado",
+    image: "Imagen del saludo (opcional)",
+    color: "Color del saludo",
+    active: "Activo",
+    activeDescription: "Si lo apagas, se guarda pero no se envía la felicitación.",
+    saving: "Guardando…",
+    save: "Guardar",
+    /** Descripciones de las variables; vacío = se usa la de packages/modules (en español). */
+    variables: {} as Record<string, string>,
+  },
+  en: {
+    months: [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December",
+    ],
+    member: "Member",
+    chooseMember: "Choose a member…",
+    day: "Day",
+    month: "Month",
+    yearOptional: "Year (optional)",
+    channel: "Channel for the greeting",
+    defaultChannel: "Use the server's default channel",
+    customMessage: "Custom message",
+    image: "Greeting image (optional)",
+    color: "Greeting color",
+    active: "Active",
+    activeDescription: "If you turn it off, it's saved but the greeting isn't sent.",
+    saving: "Saving…",
+    save: "Save",
+    variables: {
+      "{user}": "Mentions the person (they get a notification)",
+      "{nombre}": "Display name, without a mention",
+      "{servidor}": "Server name",
+      "{edad}": "Age they're turning (empty if you didn't set the year)",
+    },
+  },
+});
 
 export interface BirthdayFormInitial {
   id: string;
@@ -44,6 +93,8 @@ export function BirthdayForm({
   initial?: BirthdayFormInitial;
 }) {
   const router = useRouter();
+  const locale = useLocale();
+  const t = TEXT[locale];
   const [members, setMembers] = useState<Member[]>([]);
   const [channels, setChannels] = useState<Channel[]>([]);
   const [discordUserId, setDiscordUserId] = useState(initial?.discordUserId ?? "");
@@ -117,7 +168,7 @@ export function BirthdayForm({
     setSaving(false);
 
     if (!json.success) {
-      setMessage({ kind: "error", text: json.error.message });
+      setMessage({ kind: "error", text: localizeMessage(json.error.message, locale) });
       return;
     }
 
@@ -132,14 +183,14 @@ export function BirthdayForm({
   return (
     <form onSubmit={handleSubmit} className="flex max-w-md flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <label className={labelClass}>Miembro</label>
+        <label className={labelClass}>{t.member}</label>
         <select
           className={inputClass}
           value={discordUserId}
           onChange={(e) => setDiscordUserId(e.target.value)}
           required
         >
-          <option value="">Elegir miembro…</option>
+          <option value="">{t.chooseMember}</option>
           {memberOptions.map((m) => (
             <option key={m.id} value={m.id}>
               {m.displayName}
@@ -151,7 +202,7 @@ export function BirthdayForm({
 
       <div className="grid grid-cols-3 gap-3">
         <div className="flex flex-col gap-1">
-          <label className={labelClass}>Día</label>
+          <label className={labelClass}>{t.day}</label>
           <input
             type="number"
             min={1}
@@ -162,9 +213,9 @@ export function BirthdayForm({
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label className={labelClass}>Mes</label>
+          <label className={labelClass}>{t.month}</label>
           <select className={inputClass} value={month} onChange={(e) => setMonth(Number(e.target.value))}>
-            {MONTHS.map((name, i) => (
+            {t.months.map((name, i) => (
               <option key={name} value={i + 1}>
                 {name}
               </option>
@@ -172,7 +223,7 @@ export function BirthdayForm({
           </select>
         </div>
         <div className="flex flex-col gap-1">
-          <label className={labelClass}>Año (opcional)</label>
+          <label className={labelClass}>{t.yearOptional}</label>
           <input
             type="number"
             className={inputClass}
@@ -184,9 +235,9 @@ export function BirthdayForm({
       </div>
 
       <div className="flex flex-col gap-1">
-        <label className={labelClass}>Canal para la felicitación</label>
+        <label className={labelClass}>{t.channel}</label>
         <select className={inputClass} value={channelId} onChange={(e) => setChannelId(e.target.value)}>
-          <option value="">Usar el canal por defecto del servidor</option>
+          <option value="">{t.defaultChannel}</option>
           {channels.map((c) => (
             <option key={c.id} value={c.id}>
               #{c.name}
@@ -196,7 +247,7 @@ export function BirthdayForm({
       </div>
 
       <div className="flex flex-col gap-1">
-        <label className={labelClass}>Mensaje personalizado</label>
+        <label className={labelClass}>{t.customMessage}</label>
         <MessageEditor
           guildId={guildId}
           rows={2}
@@ -206,14 +257,15 @@ export function BirthdayForm({
         <ul className="flex flex-col gap-0.5 text-xs text-zinc-500 dark:text-zinc-400">
           {BIRTHDAY_MESSAGE_VARIABLES.map((v) => (
             <li key={v.token}>
-              <code className="rounded bg-zinc-100 px-1 dark:bg-zinc-800">{v.token}</code> — {v.description}
+              <code className="rounded bg-zinc-100 px-1 dark:bg-zinc-800">{v.token}</code> —{" "}
+              {t.variables[v.token] ?? v.description}
             </li>
           ))}
         </ul>
       </div>
 
       <div className="flex flex-col gap-1">
-        <label className={labelClass}>Imagen del saludo (opcional)</label>
+        <label className={labelClass}>{t.image}</label>
         <input
           type="url"
           className={inputClass}
@@ -224,7 +276,7 @@ export function BirthdayForm({
       </div>
 
       <div className="flex flex-col gap-1">
-        <label className={labelClass}>Color del saludo</label>
+        <label className={labelClass}>{t.color}</label>
         <div className="flex items-center gap-2">
           <input
             type="color"
@@ -237,8 +289,8 @@ export function BirthdayForm({
       </div>
 
       <SettingsCard flush>
-        <SettingRow title="Activo" description="Si lo apagas, se guarda pero no se envía la felicitación.">
-          <Toggle checked={isActive} onChange={setIsActive} label="Activo" />
+        <SettingRow title={t.active} description={t.activeDescription}>
+          <Toggle checked={isActive} onChange={setIsActive} label={t.active} />
         </SettingRow>
       </SettingsCard>
 
@@ -251,7 +303,7 @@ export function BirthdayForm({
         disabled={saving || !discordUserId}
         className="w-fit rounded-md bg-[#5865F2] px-4 py-2 text-sm font-medium text-white hover:bg-[#4752C4] disabled:opacity-50"
       >
-        {saving ? "Guardando…" : "Guardar"}
+        {saving ? t.saving : t.save}
       </button>
     </form>
   );

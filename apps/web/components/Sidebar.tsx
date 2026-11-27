@@ -5,7 +5,10 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { useLocale } from "@/components/LocaleProvider";
+import { PanelLanguageSwitch } from "@/components/PanelLanguageSwitch";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { translations } from "@/lib/i18n";
 import { DISCORD_INVITE_URL } from "@/lib/site";
 
 const APP_VERSION = "1.1";
@@ -19,31 +22,95 @@ function DiscordLogo() {
   );
 }
 
-const SECTIONS: { label: string; items: { slug: string; label: string; icon: IconName; highlight?: boolean }[] }[] = [
+const TEXT = translations({
+  es: {
+    sections: { messages: "Mensajes", community: "Comunidad", server: "Servidor" },
+    items: {
+      embeds: "Embeds",
+      masivos: "Masivos",
+      bienvenida: "Bienvenida",
+      reminders: "Recordatorios",
+      birthdays: "Cumpleaños",
+      roles: "Roles",
+      tickets: "Tickets",
+      settings: "Configuración",
+      donaciones: "Donaciones",
+      sugerencias: "Sugerencias",
+      ayuda: "Ayuda",
+    },
+    madeBy: "hecho por NAGZ",
+    serverLabel: "Servidor",
+    chooseServer: "Elegir servidor",
+    noServers: "Sin servidores con Hubbert.",
+    allServers: "Ver todos los servidores",
+    myServers: "Mis servidores",
+    user: "Usuario",
+    connected: "Conectado",
+    joinDiscord: "Únete al Discord de Hubbert",
+    signOut: "Cerrar sesión",
+    openMenu: "Abrir menú",
+    closeMenu: "Cerrar menú",
+  },
+  en: {
+    sections: { messages: "Messages", community: "Community", server: "Server" },
+    items: {
+      embeds: "Embeds",
+      masivos: "Mass DMs",
+      bienvenida: "Welcome",
+      reminders: "Reminders",
+      birthdays: "Birthdays",
+      roles: "Roles",
+      tickets: "Tickets",
+      settings: "Settings",
+      donaciones: "Donations",
+      sugerencias: "Suggestions",
+      ayuda: "Help",
+    },
+    madeBy: "made by NAGZ",
+    serverLabel: "Server",
+    chooseServer: "Choose server",
+    noServers: "No servers with Hubbert.",
+    allServers: "View all servers",
+    myServers: "My servers",
+    user: "User",
+    connected: "Connected",
+    joinDiscord: "Join the Hubbert Discord",
+    signOut: "Sign out",
+    openMenu: "Open menu",
+    closeMenu: "Close menu",
+  },
+});
+
+type SidebarText = (typeof TEXT)["es"];
+
+const SECTIONS: {
+  key: keyof SidebarText["sections"];
+  items: { slug: keyof SidebarText["items"]; icon: IconName; highlight?: boolean }[];
+}[] = [
   {
-    label: "Mensajes",
+    key: "messages",
     items: [
-      { slug: "embeds", label: "Embeds", icon: "embeds" },
-      { slug: "masivos", label: "Masivos", icon: "masivos" },
-      { slug: "bienvenida", label: "Bienvenida", icon: "bienvenida" },
-      { slug: "reminders", label: "Recordatorios", icon: "reminders" },
+      { slug: "embeds", icon: "embeds" },
+      { slug: "masivos", icon: "masivos" },
+      { slug: "bienvenida", icon: "bienvenida" },
+      { slug: "reminders", icon: "reminders" },
     ],
   },
   {
-    label: "Comunidad",
+    key: "community",
     items: [
-      { slug: "birthdays", label: "Cumpleaños", icon: "birthdays" },
-      { slug: "roles", label: "Roles", icon: "roles" },
-      { slug: "tickets", label: "Tickets", icon: "tickets" },
+      { slug: "birthdays", icon: "birthdays" },
+      { slug: "roles", icon: "roles" },
+      { slug: "tickets", icon: "tickets" },
     ],
   },
   {
-    label: "Servidor",
+    key: "server",
     items: [
-      { slug: "settings", label: "Configuración", icon: "settings" },
-      { slug: "donaciones", label: "Donaciones", icon: "donaciones", highlight: true },
-      { slug: "sugerencias", label: "Sugerencias", icon: "sugerencias" },
-      { slug: "ayuda", label: "Ayuda", icon: "ayuda" },
+      { slug: "settings", icon: "settings" },
+      { slug: "donaciones", icon: "donaciones", highlight: true },
+      { slug: "sugerencias", icon: "sugerencias" },
+      { slug: "ayuda", icon: "ayuda" },
     ],
   },
 ];
@@ -113,6 +180,7 @@ function SidebarContent({
   onNavigate: () => void;
 }) {
   const pathname = usePathname();
+  const t = TEXT[useLocale()];
   const [switcherOpen, setSwitcherOpen] = useState(false);
 
   const guildId = pathname.match(/^\/servers\/([^/]+)/)?.[1] ?? null;
@@ -132,7 +200,7 @@ function SidebarContent({
           <span
             className={`${brandFontClass} mt-1 text-[9px] font-medium tracking-[0.14em] text-zinc-500 uppercase dark:text-zinc-400`}
           >
-            hecho por NAGZ
+            {t.madeBy}
           </span>
           <span className={`${brandFontClass} mt-0.5 text-[9px] font-bold tracking-[0.14em] text-accent`}>
             v{APP_VERSION}
@@ -156,9 +224,9 @@ function SidebarContent({
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <p className="font-mono text-[10px] tracking-[0.14em] text-zinc-400 uppercase">Servidor</p>
+            <p className="font-mono text-[10px] tracking-[0.14em] text-zinc-400 uppercase">{t.serverLabel}</p>
             <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-50">
-              {guildId ? (currentGuild?.name ?? "Servidor") : "Elegir servidor"}
+              {guildId ? (currentGuild?.name ?? t.serverLabel) : t.chooseServer}
             </p>
           </div>
           <Icon name="chevrons" className="h-4 w-4 shrink-0 text-zinc-400" />
@@ -168,7 +236,7 @@ function SidebarContent({
           <div className="animate-fade-in absolute inset-x-3 top-full z-20 mt-2 max-h-72 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-1.5 shadow-xl shadow-zinc-900/5 dark:border-zinc-800 dark:bg-zinc-950 dark:shadow-black/40">
             {guilds.length === 0 && (
               <p className="px-2 py-3 text-center text-xs text-zinc-500 dark:text-zinc-400">
-                Sin servidores con Hubbert.
+                {t.noServers}
               </p>
             )}
             {guilds.map((g) => (
@@ -193,7 +261,7 @@ function SidebarContent({
               className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm text-zinc-500 hover:bg-zinc-900/[0.04] hover:text-zinc-900 dark:text-zinc-400 dark:hover:bg-white/[0.04] dark:hover:text-zinc-50"
             >
               <Icon name="servers" />
-              Ver todos los servidores
+              {t.allServers}
             </Link>
           </div>
         )}
@@ -203,9 +271,9 @@ function SidebarContent({
         {guildId ? (
           <div className="flex flex-col gap-6">
             {SECTIONS.map((section) => (
-              <div key={section.label} className="flex flex-col gap-0.5">
+              <div key={section.key} className="flex flex-col gap-0.5">
                 <p className="px-3 pb-1.5 font-mono text-[10px] tracking-[0.16em] text-zinc-400 uppercase dark:text-zinc-500">
-                  {section.label}
+                  {t.sections[section.key]}
                 </p>
                 {section.items.map((item) => {
                   const href = `/servers/${guildId}/${item.slug}`;
@@ -223,7 +291,7 @@ function SidebarContent({
                         name={item.icon}
                         className={`h-4 w-4 shrink-0 ${item.highlight ? "fill-current transition-transform duration-200 group-hover:scale-125" : active ? "text-accent" : "text-zinc-400 group-hover:text-zinc-600 dark:text-zinc-500 dark:group-hover:text-zinc-300"}`}
                       />
-                      {item.label}
+                      {t.items[item.slug]}
                       <PendingDot />
                     </Link>
                   );
@@ -236,13 +304,14 @@ function SidebarContent({
             <Link href="/servers" onClick={navigate} className={navItemClass(pathname === "/servers")}>
               {pathname === "/servers" && <ActiveBar />}
               <Icon name="servers" className="h-4 w-4 shrink-0 text-accent" />
-              Mis servidores
+              {t.myServers}
             </Link>
           </div>
         )}
       </nav>
 
-      <div className="border-t border-zinc-200 p-3 dark:border-zinc-800/80">
+      <div className="flex flex-col gap-2 border-t border-zinc-200 p-3 dark:border-zinc-800/80">
+        <PanelLanguageSwitch />
         <div className="flex items-center gap-3 rounded-lg px-2 py-1.5">
           {user?.avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -251,18 +320,18 @@ function SidebarContent({
             <div className="h-8 w-8 shrink-0 rounded-full bg-zinc-200 dark:bg-zinc-800" />
           )}
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-50">{user?.name ?? "Usuario"}</p>
+            <p className="truncate text-sm font-medium text-zinc-900 dark:text-zinc-50">{user?.name ?? t.user}</p>
             <p className="flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 shadow-[0_0_6px_1px_rgb(16_185_129/0.6)]" />
-              Conectado
+              {t.connected}
             </p>
           </div>
           <a
             href={DISCORD_INVITE_URL}
             target="_blank"
             rel="noopener noreferrer"
-            title="Únete al Discord de Hubbert"
-            aria-label="Únete al Discord de Hubbert"
+            title={t.joinDiscord}
+            aria-label={t.joinDiscord}
             className="rounded-md p-2 text-zinc-400 transition-colors hover:bg-[#5865F2]/10 hover:text-[#5865F2]"
           >
             <DiscordLogo />
@@ -270,8 +339,8 @@ function SidebarContent({
           <form action="/auth/signout" method="post">
             <button
               type="submit"
-              title="Cerrar sesión"
-              aria-label="Cerrar sesión"
+              title={t.signOut}
+              aria-label={t.signOut}
               className="rounded-md p-2 text-zinc-400 transition-colors hover:bg-zinc-900/[0.05] hover:text-zinc-900 dark:hover:bg-white/[0.05] dark:hover:text-zinc-50"
             >
               <Icon name="logout" />
@@ -293,6 +362,7 @@ export function Sidebar({
   brandFontClass: string;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const t = TEXT[useLocale()];
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -328,7 +398,7 @@ export function Sidebar({
         <button
           type="button"
           onClick={() => setMobileOpen(true)}
-          aria-label="Abrir menú"
+          aria-label={t.openMenu}
           className="rounded-lg border border-zinc-200 p-2 text-zinc-600 dark:border-zinc-800 dark:text-zinc-300"
         >
           <Icon name="menu" className="h-5 w-5" />
@@ -345,7 +415,7 @@ export function Sidebar({
         <div className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true">
           <button
             type="button"
-            aria-label="Cerrar menú"
+            aria-label={t.closeMenu}
             onClick={() => setMobileOpen(false)}
             className="absolute inset-0 bg-zinc-950/40 backdrop-blur-sm"
           />
@@ -353,7 +423,7 @@ export function Sidebar({
             <button
               type="button"
               onClick={() => setMobileOpen(false)}
-              aria-label="Cerrar menú"
+              aria-label={t.closeMenu}
               className="absolute top-5 right-3 rounded-md p-1.5 text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-50"
             >
               <Icon name="close" className="h-5 w-5" />

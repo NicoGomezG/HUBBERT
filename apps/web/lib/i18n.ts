@@ -16,6 +16,31 @@ export function localePath(locale: Locale, path = "/"): string {
 /** Valor de `og:locale` / `inLanguage` para cada idioma. */
 export const OG_LOCALE: Record<Locale, string> = { es: "es_CL", en: "en_US" };
 
+/** Locale para `Intl` / `toLocaleDateString` en cada idioma. */
+export const INTL_LOCALE: Record<Locale, string> = { es: "es-CL", en: "en-US" };
+
+/** Cookie con el idioma elegido; la usa el panel (/servers), que no lleva prefijo de idioma en la URL. */
+export const LOCALE_COOKIE = "hubbert_locale";
+
+export function isLocale(value: unknown): value is Locale {
+  return typeof value === "string" && (LOCALES as readonly string[]).includes(value);
+}
+
+/** Guarda el idioma en la cookie (sólo navegador). Dura un año. */
+export function persistLocale(locale: Locale) {
+  document.cookie = `${LOCALE_COOKIE}=${locale}; path=/; max-age=31536000; samesite=lax`;
+}
+
+/**
+ * Define textos en ambos idiomas, obligando a que el inglés tenga exactamente las mismas claves que el español.
+ *
+ *   const TEXT = translations({ es: { title: "Hola" }, en: { title: "Hello" } });
+ *   const t = TEXT[locale];
+ */
+export function translations<T>(t: { es: T; en: NoInfer<T> }): Record<Locale, T> {
+  return t;
+}
+
 const es = {
   meta: {
     title: "Bot de Discord gratis hecho en Chile",

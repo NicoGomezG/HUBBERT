@@ -2,6 +2,18 @@ import { buildDiscordEmbed, sendEmbedToChannel, translateDiscordError } from "@h
 import { sendEmbedSchema } from "@hubbert/modules";
 import { getGuildAccess } from "@/lib/guild-access";
 import { apiError, apiSuccess, guildAccessErrorResponse } from "@/lib/api-response";
+import { getLocale } from "@/lib/locale";
+import { localizeMessage } from "@/lib/validation-i18n";
+import { translations } from "@/lib/i18n";
+
+const TEXT = translations({
+  es: {
+    chooseChannel: "Elige un canal.",
+  },
+  en: {
+    chooseChannel: "Choose a channel.",
+  },
+});
 
 export async function POST(
   request: Request,
@@ -9,12 +21,13 @@ export async function POST(
 ) {
   const { guildId } = await params;
   const access = await getGuildAccess(guildId);
-  if (!access.ok) return guildAccessErrorResponse(access.reason);
+  const locale = await getLocale();
+  if (!access.ok) return guildAccessErrorResponse(access.reason, locale);
 
   const json = await request.json().catch(() => null);
   const parsed = sendEmbedSchema.safeParse(json);
   if (!parsed.success) {
-    return apiError("VALIDATION_ERROR", "Elige un canal.", 400);
+    return apiError("VALIDATION_ERROR", TEXT[locale].chooseChannel, 400);
   }
 
   try {
@@ -29,6 +42,6 @@ export async function POST(
     );
     return apiSuccess({ sent: true });
   } catch (err) {
-    return apiError("DISCORD_API_ERROR", translateDiscordError(err), 502);
+    return apiError("DISCORD_API_ERROR", localizeMessage(translateDiscordError(err), locale), 502);
   }
 }

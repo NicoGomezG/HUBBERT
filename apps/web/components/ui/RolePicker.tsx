@@ -1,7 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale } from "@/components/LocaleProvider";
+import { translations } from "@/lib/i18n";
 import { inputClass } from "./settings";
+
+const TEXT = translations({
+  es: { loading: "Cargando roles…", search: "Buscar rol…", searchLabel: "Buscar rol", noMatch: "Ningún rol coincide." },
+  en: { loading: "Loading roles…", search: "Search role…", searchLabel: "Search role", noMatch: "No roles match." },
+});
 
 export interface PickerRole {
   id: string;
@@ -19,6 +26,7 @@ export function RolePicker({
   selected: string[];
   onChange: (ids: string[]) => void;
 }) {
+  const t = TEXT[useLocale()];
   const [query, setQuery] = useState("");
 
   function toggle(id: string) {
@@ -26,7 +34,7 @@ export function RolePicker({
   }
 
   if (roles.length === 0) {
-    return <p className="text-xs text-zinc-500 dark:text-zinc-400">Cargando roles…</p>;
+    return <p className="text-xs text-zinc-500 dark:text-zinc-400">{t.loading}</p>;
   }
 
   const q = query.trim().toLowerCase();
@@ -37,8 +45,8 @@ export function RolePicker({
       {roles.length > 8 && (
         <input
           className={inputClass}
-          placeholder="Buscar rol…"
-          aria-label="Buscar rol"
+          placeholder={t.search}
+          aria-label={t.searchLabel}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
@@ -72,7 +80,7 @@ export function RolePicker({
             </button>
           );
         })}
-        {visible.length === 0 && <p className="text-xs text-zinc-500 dark:text-zinc-400">Ningún rol coincide.</p>}
+        {visible.length === 0 && <p className="text-xs text-zinc-500 dark:text-zinc-400">{t.noMatch}</p>}
       </div>
     </div>
   );

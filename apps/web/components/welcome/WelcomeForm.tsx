@@ -11,6 +11,9 @@ import {
   renderWelcomeMessage,
 } from "@hubbert/modules/client";
 import { EmbedPreview } from "@/components/embeds/EmbedPreview";
+import { useLocale } from "@/components/LocaleProvider";
+import { translations } from "@/lib/i18n";
+import { localizeMessage } from "@/lib/validation-i18n";
 import { MessageEditor } from "@/components/ui/MessageEditor";
 import {
   ModuleToggle,
@@ -23,6 +26,107 @@ import {
   inputClass,
   labelClass,
 } from "@/components/ui/settings";
+
+const TEXT = translations({
+  es: {
+    saved: "Configuración guardada.",
+    testedWelcome: "Guardado y enviado: revisa el canal de bienvenida.",
+    testedGoodbye: "Guardado y enviado: revisa tus mensajes privados.",
+    tabWelcome: "Bienvenida",
+    tabGoodbye: "Despedida",
+    welcomeTitle: "Mensaje de bienvenida",
+    welcomeDescription: "Se publica en un canal cada vez que entra alguien al servidor.",
+    content: "Contenido",
+    contentDescription: "Dónde y qué se publica.",
+    channel: "Canal",
+    chooseChannel: "Elegir canal…",
+    color: "Color",
+    title: "Título",
+    message: "Mensaje",
+    card: "Tarjeta con imagen",
+    cardDescription: "Fondo + avatar del nuevo miembro en un círculo + textos. El aro del avatar usa el color del embed.",
+    cardBackground: "Fondo (URL de imagen PNG o JPG)",
+    cardBackgroundPlaceholder: "https://…/fondo.png — vacío: degradado con el color",
+    cardBackgroundHint: "Tamaño ideal: 1024 × 450. Si la imagen no carga o es WebP/GIF, se usa el degradado.",
+    subtitle: "Subtítulo",
+    font: "Fuente del texto",
+    textColor: "Color del texto",
+    image: "Imagen debajo del mensaje (URL, opcional)",
+    imageHint: "Activa la tarjeta para generar una imagen con el avatar del nuevo miembro.",
+    options: "Opciones",
+    showAvatar: "Mostrar avatar",
+    showAvatarNotApplicable: "No aplica: la tarjeta ya muestra el avatar.",
+    showAvatarDescription: "Miniatura del nuevo miembro arriba a la derecha.",
+    pingMember: "Mencionar al miembro",
+    pingMemberDescription: "Le llega la notificación cuando se publica.",
+    sender: "Remitente",
+    senderDescription: "Opcional. Vacío usa el nombre y el avatar de Hubbert.",
+    name: "Nombre",
+    avatarUrl: "Avatar (URL)",
+    goodbyeTitle: "Mensaje de despedida",
+    goodbyeDescription: "Se manda por DM a quien sale del servidor, junto con la info de Hubbert.",
+    goodbyeDmNote:
+      "Discord solo deja mandar mensajes privados a quien todavía comparte algún servidor con Hubbert y tiene los DMs abiertos. Si no, la despedida no le llega (no aparece ningún error en el servidor).",
+    previewDm: "Vista previa · mensaje privado",
+    preview: "Vista previa",
+    sending: "Enviando…",
+    testDm: "Probar (te llega por DM)",
+    testDiscord: "Probar en Discord",
+    fixedBlock: "El bloque de Hubbert y los botones van siempre y no se pueden editar.",
+    discard: "Descartar",
+    saving: "Guardando…",
+    saveChanges: "Guardar cambios",
+  },
+  en: {
+    saved: "Settings saved.",
+    testedWelcome: "Saved and sent: check the welcome channel.",
+    testedGoodbye: "Saved and sent: check your direct messages.",
+    tabWelcome: "Welcome",
+    tabGoodbye: "Goodbye",
+    welcomeTitle: "Welcome message",
+    welcomeDescription: "Posted in a channel every time someone joins the server.",
+    content: "Content",
+    contentDescription: "Where and what gets posted.",
+    channel: "Channel",
+    chooseChannel: "Choose channel…",
+    color: "Color",
+    title: "Title",
+    message: "Message",
+    card: "Image card",
+    cardDescription: "Background + the new member's avatar in a circle + text. The avatar ring uses the embed color.",
+    cardBackground: "Background (PNG or JPG image URL)",
+    cardBackgroundPlaceholder: "https://…/background.png — empty: gradient with the color",
+    cardBackgroundHint: "Ideal size: 1024 × 450. If the image doesn't load or is WebP/GIF, the gradient is used.",
+    subtitle: "Subtitle",
+    font: "Text font",
+    textColor: "Text color",
+    image: "Image below the message (URL, optional)",
+    imageHint: "Turn on the card to generate an image with the new member's avatar.",
+    options: "Options",
+    showAvatar: "Show avatar",
+    showAvatarNotApplicable: "Not applicable: the card already shows the avatar.",
+    showAvatarDescription: "Thumbnail of the new member in the top right.",
+    pingMember: "Mention the member",
+    pingMemberDescription: "They get a notification when it's posted.",
+    sender: "Sender",
+    senderDescription: "Optional. Leave empty to use Hubbert's name and avatar.",
+    name: "Name",
+    avatarUrl: "Avatar (URL)",
+    goodbyeTitle: "Goodbye message",
+    goodbyeDescription: "Sent by DM to whoever leaves the server, along with info about Hubbert.",
+    goodbyeDmNote:
+      "Discord only allows DMs to people who still share a server with Hubbert and have DMs open. Otherwise the goodbye isn't delivered (no error shows up in the server).",
+    previewDm: "Preview · direct message",
+    preview: "Preview",
+    sending: "Sending…",
+    testDm: "Test (sent to you by DM)",
+    testDiscord: "Test in Discord",
+    fixedBlock: "The Hubbert block and buttons are always included and can't be edited.",
+    discard: "Discard",
+    saving: "Saving…",
+    saveChanges: "Save changes",
+  },
+});
 
 const colorClass = "h-[34px] w-full cursor-pointer rounded-lg border border-zinc-300 bg-white p-1 dark:border-zinc-700 dark:bg-zinc-900";
 
@@ -67,11 +171,12 @@ function previewText(template: string, guildName: string) {
 }
 
 function VariableList({ variables }: { variables: readonly { token: string; description: string }[] }) {
+  const locale = useLocale();
   return (
     <ul className="flex flex-col gap-0.5 text-xs text-zinc-500 dark:text-zinc-400">
       {variables.map((v) => (
         <li key={v.token}>
-          <code className="rounded bg-zinc-100 px-1 dark:bg-zinc-800">{v.token}</code> — {v.description}
+          <code className="rounded bg-zinc-100 px-1 dark:bg-zinc-800">{v.token}</code> — {localizeMessage(v.description, locale)}
         </li>
       ))}
     </ul>
@@ -87,6 +192,8 @@ export function WelcomeForm({
   guildName: string;
   initial: WelcomeFormInitial;
 }) {
+  const locale = useLocale();
+  const t = TEXT[locale];
   const [channels, setChannels] = useState<Channel[]>([]);
   const [tab, setTab] = useState<"bienvenida" | "despedida">("bienvenida");
   const [saved, setSaved] = useState(() => ({
@@ -191,14 +298,14 @@ export function WelcomeForm({
     });
     const json = await res.json();
     if (json.success) setSaved(snapshot);
-    else setMessage({ kind: "error", text: json.error.message });
+    else setMessage({ kind: "error", text: localizeMessage(json.error.message, locale) });
     return json.success;
   }
 
   async function handleSave() {
     setBusy("save");
     setMessage(null);
-    if (await save()) setMessage({ kind: "ok", text: "Configuración guardada." });
+    if (await save()) setMessage({ kind: "ok", text: t.saved });
     setBusy(null);
   }
 
@@ -219,10 +326,10 @@ export function WelcomeForm({
               kind: "ok",
               text:
                 kind === "welcome"
-                  ? "Guardado y enviado: revisa el canal de bienvenida."
-                  : "Guardado y enviado: revisa tus mensajes privados.",
+                  ? t.testedWelcome
+                  : t.testedGoodbye,
             }
-          : { kind: "error", text: json.error.message }
+          : { kind: "error", text: localizeMessage(json.error.message, locale) }
       );
     }
     setBusy(null);
@@ -234,8 +341,8 @@ export function WelcomeForm({
     <div className="flex flex-col gap-5">
       <SubTabs
         tabs={[
-          { id: "bienvenida", label: "Bienvenida", badge: <StatusPill on={form.welcomeEnabled} /> },
-          { id: "despedida", label: "Despedida", badge: <StatusPill on={form.goodbyeEnabled} /> },
+          { id: "bienvenida", label: t.tabWelcome, badge: <StatusPill on={form.welcomeEnabled} /> },
+          { id: "despedida", label: t.tabGoodbye, badge: <StatusPill on={form.goodbyeEnabled} /> },
         ]}
         active={tab}
         onChange={setTab}
@@ -246,17 +353,17 @@ export function WelcomeForm({
           <div className="flex min-w-0 flex-col gap-4">
             <ModuleToggle
               icon={<SparkIcon />}
-              title="Mensaje de bienvenida"
-              description="Se publica en un canal cada vez que entra alguien al servidor."
+              title={t.welcomeTitle}
+              description={t.welcomeDescription}
               checked={form.welcomeEnabled}
               onChange={(v) => set("welcomeEnabled", v)}
             />
 
-            <SettingsCard title="Contenido" description="Dónde y qué se publica." disabled={!form.welcomeEnabled}>
+            <SettingsCard title={t.content} description={t.contentDescription} disabled={!form.welcomeEnabled}>
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_8rem]">
                 <div className="flex flex-col gap-1">
                   <label className={labelClass} htmlFor="welcome-channel">
-                    Canal
+                    {t.channel}
                   </label>
                   <select
                     id="welcome-channel"
@@ -264,7 +371,7 @@ export function WelcomeForm({
                     value={form.welcomeChannelId}
                     onChange={(e) => set("welcomeChannelId", e.target.value)}
                   >
-                    <option value="">Elegir canal…</option>
+                    <option value="">{t.chooseChannel}</option>
                     {channels.map((c) => (
                       <option key={c.id} value={c.id}>
                         #{c.name}
@@ -274,7 +381,7 @@ export function WelcomeForm({
                 </div>
                 <div className="flex flex-col gap-1">
                   <label className={labelClass} htmlFor="welcome-color">
-                    Color
+                    {t.color}
                   </label>
                   <input
                     id="welcome-color"
@@ -288,7 +395,7 @@ export function WelcomeForm({
 
               <div className="flex flex-col gap-1">
                 <label className={labelClass} htmlFor="welcome-title">
-                  Título
+                  {t.title}
                 </label>
                 <input
                   id="welcome-title"
@@ -301,7 +408,7 @@ export function WelcomeForm({
 
               <div className="flex flex-col gap-1">
                 <label className={labelClass} htmlFor="welcome-message">
-                  Mensaje
+                  {t.message}
                 </label>
                 <MessageEditor
                   guildId={guildId}
@@ -315,13 +422,13 @@ export function WelcomeForm({
             </SettingsCard>
 
             <SettingsCard
-              title="Tarjeta con imagen"
-              description="Fondo + avatar del nuevo miembro en un círculo + textos. El aro del avatar usa el color del embed."
+              title={t.card}
+              description={t.cardDescription}
               action={
                 <Toggle
                   checked={form.cardEnabled}
                   onChange={(v) => set("cardEnabled", v)}
-                  label="Tarjeta con imagen"
+                  label={t.card}
                   disabled={!form.welcomeEnabled}
                 />
               }
@@ -331,23 +438,23 @@ export function WelcomeForm({
                 <>
                   <div className="flex flex-col gap-1">
                     <label className={labelClass} htmlFor="card-bg">
-                      Fondo (URL de imagen PNG o JPG)
+                      {t.cardBackground}
                     </label>
                     <input
                       id="card-bg"
                       className={inputClass}
                       value={form.cardBackgroundUrl}
-                      placeholder="https://…/fondo.png — vacío: degradado con el color"
+                      placeholder={t.cardBackgroundPlaceholder}
                       onChange={(e) => set("cardBackgroundUrl", e.target.value)}
                     />
                     <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                      Tamaño ideal: 1024 × 450. Si la imagen no carga o es WebP/GIF, se usa el degradado.
+                      {t.cardBackgroundHint}
                     </p>
                   </div>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="flex flex-col gap-1">
                       <label className={labelClass} htmlFor="card-title">
-                        Título
+                        {t.title}
                       </label>
                       <input
                         id="card-title"
@@ -359,7 +466,7 @@ export function WelcomeForm({
                     </div>
                     <div className="flex flex-col gap-1">
                       <label className={labelClass} htmlFor="card-subtitle">
-                        Subtítulo
+                        {t.subtitle}
                       </label>
                       <input
                         id="card-subtitle"
@@ -373,7 +480,7 @@ export function WelcomeForm({
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_8rem]">
                     <div className="flex flex-col gap-1">
                       <label className={labelClass} htmlFor="card-font">
-                        Fuente del texto
+                        {t.font}
                       </label>
                       <select
                         id="card-font"
@@ -383,14 +490,14 @@ export function WelcomeForm({
                       >
                         {CARD_FONTS.map((f) => (
                           <option key={f.value} value={f.value}>
-                            {f.label}
+                            {localizeMessage(f.label, locale)}
                           </option>
                         ))}
                       </select>
                     </div>
                     <div className="flex flex-col gap-1">
                       <label className={labelClass} htmlFor="card-text-color">
-                        Color del texto
+                        {t.textColor}
                       </label>
                       <input
                         id="card-text-color"
@@ -406,7 +513,7 @@ export function WelcomeForm({
               ) : (
                 <div className="flex flex-col gap-1">
                   <label className={labelClass} htmlFor="welcome-image">
-                    Imagen debajo del mensaje (URL, opcional)
+                    {t.image}
                   </label>
                   <input
                     id="welcome-image"
@@ -416,43 +523,43 @@ export function WelcomeForm({
                     onChange={(e) => set("welcomeImageUrl", e.target.value)}
                   />
                   <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                    Activa la tarjeta para generar una imagen con el avatar del nuevo miembro.
+                    {t.imageHint}
                   </p>
                 </div>
               )}
             </SettingsCard>
 
-            <SettingsCard title="Opciones" flush disabled={!form.welcomeEnabled}>
+            <SettingsCard title={t.options} flush disabled={!form.welcomeEnabled}>
               <SettingRow
-                title="Mostrar avatar"
+                title={t.showAvatar}
                 description={
                   form.cardEnabled
-                    ? "No aplica: la tarjeta ya muestra el avatar."
-                    : "Miniatura del nuevo miembro arriba a la derecha."
+                    ? t.showAvatarNotApplicable
+                    : t.showAvatarDescription
                 }
                 dimmed={form.cardEnabled}
               >
                 <Toggle
                   checked={form.showAvatar}
                   onChange={(v) => set("showAvatar", v)}
-                  label="Mostrar avatar"
+                  label={t.showAvatar}
                   disabled={form.cardEnabled}
                 />
               </SettingRow>
-              <SettingRow title="Mencionar al miembro" description="Le llega la notificación cuando se publica.">
-                <Toggle checked={form.pingMember} onChange={(v) => set("pingMember", v)} label="Mencionar al miembro" />
+              <SettingRow title={t.pingMember} description={t.pingMemberDescription}>
+                <Toggle checked={form.pingMember} onChange={(v) => set("pingMember", v)} label={t.pingMember} />
               </SettingRow>
             </SettingsCard>
 
             <SettingsCard
-              title="Remitente"
-              description="Opcional. Vacío usa el nombre y el avatar de Hubbert."
+              title={t.sender}
+              description={t.senderDescription}
               disabled={!form.welcomeEnabled}
             >
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="flex flex-col gap-1">
                   <label className={labelClass} htmlFor="sender-name">
-                    Nombre
+                    {t.name}
                   </label>
                   <input
                     id="sender-name"
@@ -465,7 +572,7 @@ export function WelcomeForm({
                 </div>
                 <div className="flex flex-col gap-1">
                   <label className={labelClass} htmlFor="sender-avatar">
-                    Avatar (URL)
+                    {t.avatarUrl}
                   </label>
                   <input
                     id="sender-avatar"
@@ -482,16 +589,16 @@ export function WelcomeForm({
           <div className="flex min-w-0 flex-col gap-4">
             <ModuleToggle
               icon={<WaveIcon />}
-              title="Mensaje de despedida"
-              description="Se manda por DM a quien sale del servidor, junto con la info de Hubbert."
+              title={t.goodbyeTitle}
+              description={t.goodbyeDescription}
               checked={form.goodbyeEnabled}
               onChange={(v) => set("goodbyeEnabled", v)}
             />
 
-            <SettingsCard title="Contenido" disabled={!form.goodbyeEnabled}>
+            <SettingsCard title={t.content} disabled={!form.goodbyeEnabled}>
               <div className="flex flex-col gap-1">
                 <label className={labelClass} htmlFor="goodbye-message">
-                  Mensaje
+                  {t.message}
                 </label>
                 <MessageEditor
                   guildId={guildId}
@@ -504,8 +611,7 @@ export function WelcomeForm({
                 <VariableList variables={GOODBYE_MESSAGE_VARIABLES} />
               </div>
               <p className="rounded-lg bg-zinc-50 p-3 text-xs text-zinc-600 dark:bg-zinc-900 dark:text-zinc-400">
-                Discord solo deja mandar mensajes privados a quien todavía comparte algún servidor con Hubbert y tiene
-                los DMs abiertos. Si no, la despedida no le llega (no aparece ningún error en el servidor).
+                {t.goodbyeDmNote}
               </p>
             </SettingsCard>
           </div>
@@ -514,7 +620,7 @@ export function WelcomeForm({
         <div className="flex min-w-0 flex-col gap-2 xl:sticky xl:top-6 xl:self-start">
           <div className="flex items-center justify-between gap-2">
             <p className="font-mono text-[10px] tracking-[0.16em] text-zinc-400 uppercase dark:text-zinc-500">
-              {goodbyeTab ? "Vista previa · mensaje privado" : "Vista previa"}
+              {goodbyeTab ? t.previewDm : t.preview}
             </p>
             <button
               type="button"
@@ -523,10 +629,10 @@ export function WelcomeForm({
               className="rounded-lg border border-zinc-300 px-3 py-1 text-xs font-medium text-zinc-700 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-900"
             >
               {busy === "welcome" || busy === "goodbye"
-                ? "Enviando…"
+                ? t.sending
                 : goodbyeTab
-                  ? "Probar (te llega por DM)"
-                  : "Probar en Discord"}
+                  ? t.testDm
+                  : t.testDiscord}
             </button>
           </div>
           {goodbyeTab ? (
@@ -540,7 +646,7 @@ export function WelcomeForm({
                 ))}
               </div>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                El bloque de Hubbert y los botones van siempre y no se pueden editar.
+                {t.fixedBlock}
               </p>
             </>
           ) : (
@@ -560,7 +666,7 @@ export function WelcomeForm({
             disabled={busy !== null}
             className="rounded-lg px-3 py-1.5 text-sm font-medium opacity-70 hover:opacity-100 disabled:opacity-40"
           >
-            Descartar
+            {t.discard}
           </button>
         )}
         <button
@@ -569,7 +675,7 @@ export function WelcomeForm({
           disabled={busy !== null || !dirty}
           className="rounded-lg bg-accent px-4 py-1.5 text-sm font-medium text-white hover:bg-accent-strong disabled:opacity-50"
         >
-          {busy === "save" ? "Guardando…" : "Guardar cambios"}
+          {busy === "save" ? t.saving : t.saveChanges}
         </button>
       </SaveBar>
     </div>

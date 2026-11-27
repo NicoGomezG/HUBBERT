@@ -2,6 +2,7 @@ import { fetchUser, userAvatarUrl } from "@hubbert/discord";
 import { renderCardText } from "@hubbert/modules";
 import { getGuildAccess } from "@/lib/guild-access";
 import { guildAccessErrorResponse } from "@/lib/api-response";
+import { getLocale } from "@/lib/locale";
 import { renderWelcomeCard } from "@/lib/welcome-card";
 
 function colorParam(value: string | null, fallback: number): number {
@@ -16,7 +17,8 @@ function colorParam(value: string | null, fallback: number): number {
 export async function GET(request: Request, { params }: { params: Promise<{ guildId: string }> }) {
   const { guildId } = await params;
   const access = await getGuildAccess(guildId);
-  if (!access.ok) return guildAccessErrorResponse(access.reason);
+  const locale = await getLocale();
+  if (!access.ok) return guildAccessErrorResponse(access.reason, locale);
 
   const query = new URL(request.url).searchParams;
   const user = await fetchUser(access.discordId).catch(() => null);

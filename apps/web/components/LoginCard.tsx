@@ -1,13 +1,15 @@
 "use client";
 
 import Image from "next/image";
-import { getDictionary, type Locale } from "@/lib/i18n";
+import { getDictionary, persistLocale, type Locale } from "@/lib/i18n";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export function LoginCard({ locale }: { locale: Locale }) {
   const t = getDictionary(locale).login;
 
   async function handleLogin() {
+    // El panel no lleva idioma en la URL: queda en el idioma desde el que se inició sesión.
+    persistLocale(locale);
     const supabase = createSupabaseBrowserClient();
     await supabase.auth.signInWithOAuth({
       provider: "discord",

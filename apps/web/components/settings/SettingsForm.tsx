@@ -1,6 +1,44 @@
 "use client";
 
 import { useState } from "react";
+import { useLocale } from "@/components/LocaleProvider";
+import { translations } from "@/lib/i18n";
+import { localizeMessage } from "@/lib/validation-i18n";
+
+const TEXT = translations({
+  es: {
+    saved: "Configuración guardada.",
+    testSent: "Enviado — revisa el canal en Discord.",
+    timezone: "Zona horaria del servidor",
+    timezoneHint: "Se usa para decidir a qué hora local se envían las felicitaciones de cumpleaños.",
+    defaultChannel: "Canal por defecto",
+    noDefaultChannel: "Sin canal por defecto",
+    defaultChannelHint: "Se usa para los cumpleaños que no tengan un canal propio asignado.",
+    sending: "Enviando…",
+    sendTest: "Enviar mensaje de prueba",
+    ticketCategory: "Categoría para tickets",
+    noCategory: "Sin categoría",
+    ticketCategoryHint: "Los canales privados de los tickets se crean dentro de esta categoría, si eliges una.",
+    saving: "Guardando…",
+    save: "Guardar",
+  },
+  en: {
+    saved: "Settings saved.",
+    testSent: "Sent — check the channel in Discord.",
+    timezone: "Server time zone",
+    timezoneHint: "Used to decide at what local time birthday greetings are sent.",
+    defaultChannel: "Default channel",
+    noDefaultChannel: "No default channel",
+    defaultChannelHint: "Used for birthdays that don't have their own channel assigned.",
+    sending: "Sending…",
+    sendTest: "Send test message",
+    ticketCategory: "Ticket category",
+    noCategory: "No category",
+    ticketCategoryHint: "Private ticket channels are created inside this category, if you pick one.",
+    saving: "Saving…",
+    save: "Save",
+  },
+});
 
 interface Channel {
   id: string;
@@ -24,6 +62,8 @@ export function SettingsForm({
   initialChannelId: string | null;
   initialTicketCategoryId: string | null;
 }) {
+  const locale = useLocale();
+  const t = TEXT[locale];
   const [timezone, setTimezone] = useState(initialTimezone);
   const [defaultChannelId, setDefaultChannelId] = useState(initialChannelId ?? "");
   const [ticketCategoryId, setTicketCategoryId] = useState(initialTicketCategoryId ?? "");
@@ -51,8 +91,8 @@ export function SettingsForm({
 
     setMessage(
       json.success
-        ? { kind: "ok", text: "Configuración guardada." }
-        : { kind: "error", text: json.error.message }
+        ? { kind: "ok", text: t.saved }
+        : { kind: "error", text: localizeMessage(json.error.message, locale) }
     );
   }
 
@@ -71,8 +111,8 @@ export function SettingsForm({
 
     setTestMessage(
       json.success
-        ? { kind: "ok", text: "Enviado — revisa el canal en Discord." }
-        : { kind: "error", text: json.error.message }
+        ? { kind: "ok", text: t.testSent }
+        : { kind: "error", text: localizeMessage(json.error.message, locale) }
     );
   }
 
@@ -83,7 +123,7 @@ export function SettingsForm({
   return (
     <form onSubmit={handleSubmit} className="flex max-w-md flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <label className={labelClass}>Zona horaria del servidor</label>
+        <label className={labelClass}>{t.timezone}</label>
         <select className={inputClass} value={timezone} onChange={(e) => setTimezone(e.target.value)}>
           {timezones.map((tz) => (
             <option key={tz} value={tz}>
@@ -92,18 +132,18 @@ export function SettingsForm({
           ))}
         </select>
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Se usa para decidir a qué hora local se envían las felicitaciones de cumpleaños.
+          {t.timezoneHint}
         </p>
       </div>
 
       <div className="flex flex-col gap-1">
-        <label className={labelClass}>Canal por defecto</label>
+        <label className={labelClass}>{t.defaultChannel}</label>
         <select
           className={inputClass}
           value={defaultChannelId}
           onChange={(e) => setDefaultChannelId(e.target.value)}
         >
-          <option value="">Sin canal por defecto</option>
+          <option value="">{t.noDefaultChannel}</option>
           {channels.map((c) => (
             <option key={c.id} value={c.id}>
               #{c.name}
@@ -111,7 +151,7 @@ export function SettingsForm({
           ))}
         </select>
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Se usa para los cumpleaños que no tengan un canal propio asignado.
+          {t.defaultChannelHint}
         </p>
         <button
           type="button"
@@ -119,7 +159,7 @@ export function SettingsForm({
           disabled={!defaultChannelId || testing}
           className="w-fit rounded-md border border-zinc-300 px-3 py-1.5 text-xs font-medium text-zinc-700 hover:bg-zinc-100 disabled:opacity-50 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-900"
         >
-          {testing ? "Enviando…" : "Enviar mensaje de prueba"}
+          {testing ? t.sending : t.sendTest}
         </button>
         {testMessage && (
           <p
@@ -133,13 +173,13 @@ export function SettingsForm({
       </div>
 
       <div className="flex flex-col gap-1">
-        <label className={labelClass}>Categoría para tickets</label>
+        <label className={labelClass}>{t.ticketCategory}</label>
         <select
           className={inputClass}
           value={ticketCategoryId}
           onChange={(e) => setTicketCategoryId(e.target.value)}
         >
-          <option value="">Sin categoría</option>
+          <option value="">{t.noCategory}</option>
           {categories.map((c) => (
             <option key={c.id} value={c.id}>
               {c.name}
@@ -147,7 +187,7 @@ export function SettingsForm({
           ))}
         </select>
         <p className="text-xs text-zinc-500 dark:text-zinc-400">
-          Los canales privados de los tickets se crean dentro de esta categoría, si eliges una.
+          {t.ticketCategoryHint}
         </p>
       </div>
 
@@ -166,7 +206,7 @@ export function SettingsForm({
         disabled={saving}
         className="w-fit rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-700 disabled:opacity-50 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-300"
       >
-        {saving ? "Guardando…" : "Guardar"}
+        {saving ? t.saving : t.save}
       </button>
     </form>
   );

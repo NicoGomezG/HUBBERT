@@ -1,4 +1,13 @@
+"use client";
+
 import { DiscordMarkdown } from "./DiscordMarkdown";
+import { useLocale } from "@/components/LocaleProvider";
+import { translations } from "@/lib/i18n";
+
+const TEXT = translations({
+  es: { today: "hoy", empty: "El embed está vacío — completa título, descripción o un field." },
+  en: { today: "Today", empty: "The embed is empty — add a title, description or a field." },
+});
 
 export interface EmbedPreviewField {
   name: string;
@@ -26,8 +35,10 @@ export interface EmbedPreviewData {
 const DEFAULT_SENDER_NAME = "Hubbert";
 const DEFAULT_SENDER_AVATAR = "/logo.png";
 
-/** `todayLabel` permite traducir la marca de tiempo ("hoy"), p. ej. en la home en inglés. */
-export function EmbedPreview({ data, todayLabel = "hoy" }: { data: EmbedPreviewData; todayLabel?: string }) {
+/** `todayLabel` permite forzar la marca de tiempo ("hoy"), p. ej. en la home en inglés; por defecto sigue el idioma del panel. */
+export function EmbedPreview({ data, todayLabel: todayLabelProp }: { data: EmbedPreviewData; todayLabel?: string }) {
+  const t = TEXT[useLocale()];
+  const todayLabel = todayLabelProp ?? t.today;
   const barColor = data.color != null ? `#${data.color.toString(16).padStart(6, "0")}` : "#4b4d53";
   const isEmpty =
     !data.title &&
@@ -104,7 +115,7 @@ export function EmbedPreview({ data, todayLabel = "hoy" }: { data: EmbedPreviewD
   
             {isEmpty && (
               <p className="text-sm italic text-zinc-500">
-                El embed está vacío — completa título, descripción o un field.
+                {t.empty}
               </p>
             )}
           </div>

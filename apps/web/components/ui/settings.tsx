@@ -2,6 +2,14 @@
 // Sin "use client": se pueden renderizar tanto desde server como desde client components.
 
 import Link from "next/link";
+import { useLocale } from "@/components/LocaleProvider";
+import { translations } from "@/lib/i18n";
+
+// StatusPill y SaveBar solo se renderizan desde client components (usan useLocale).
+const TEXT = translations({
+  es: { on: "Activa", off: "Apagada", unsaved: "Tienes cambios sin guardar", allSaved: "Todo guardado" },
+  en: { on: "On", off: "Off", unsaved: "You have unsaved changes", allSaved: "All changes saved" },
+});
 
 export function Toggle({
   checked,
@@ -143,7 +151,8 @@ export function ModuleToggle({
   );
 }
 
-export function StatusPill({ on, onLabel = "Activa", offLabel = "Apagada" }: { on: boolean; onLabel?: string; offLabel?: string }) {
+export function StatusPill({ on, onLabel, offLabel }: { on: boolean; onLabel?: string; offLabel?: string }) {
+  const t = TEXT[useLocale()];
   return (
     <span
       className={`rounded-full px-2 py-px text-[11px] font-medium ${
@@ -152,7 +161,7 @@ export function StatusPill({ on, onLabel = "Activa", offLabel = "Apagada" }: { o
           : "bg-zinc-100 text-zinc-500 dark:bg-zinc-800 dark:text-zinc-400"
       }`}
     >
-      {on ? onLabel : offLabel}
+      {on ? (onLabel ?? t.on) : (offLabel ?? t.off)}
     </span>
   );
 }
@@ -245,9 +254,10 @@ export function SaveBar({
   message?: { kind: "ok" | "error"; text: string } | null;
   children: React.ReactNode;
 }) {
+  const t = TEXT[useLocale()];
   // Un "guardado" viejo no debe tapar cambios nuevos.
   const shown = message && !(dirty && message.kind === "ok") ? message : null;
-  const text = shown?.text ?? (dirty ? "Tienes cambios sin guardar" : "Todo guardado");
+  const text = shown?.text ?? (dirty ? t.unsaved : t.allSaved);
   const tone =
     shown?.kind === "error"
       ? "text-red-400 dark:text-red-600"
