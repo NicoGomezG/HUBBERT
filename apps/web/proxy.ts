@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { LOCALE_COOKIE } from "@/lib/i18n";
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -31,7 +32,8 @@ export async function proxy(request: NextRequest) {
 
   if (!data?.claims && request.nextUrl.pathname.startsWith("/servers")) {
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
+    // Respeta el idioma elegido: el login en inglés vive en /en/login.
+    url.pathname = request.cookies.get(LOCALE_COOKIE)?.value === "en" ? "/en/login" : "/login";
     return NextResponse.redirect(url);
   }
 
