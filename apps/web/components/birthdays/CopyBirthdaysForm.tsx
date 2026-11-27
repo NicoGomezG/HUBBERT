@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
-import { copyBirthdaysAction, type CopyBirthdaysResult } from "@/app/servers/[guildId]/birthdays/actions";
+import { copyBirthdaysAction, type CopyBirthdaysResult } from "@/app/(es)/servers/[guildId]/birthdays/actions";
 import { SettingRow, SettingsCard, Toggle } from "@/components/ui/settings";
 
 interface Channel {

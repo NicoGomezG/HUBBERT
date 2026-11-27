@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { EmbedPreview } from "@/components/embeds/EmbedPreview";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { getDictionary, type Locale } from "@/lib/i18n";
 
 /* ------------------------------------------------------------------ */
 /* Piezas estilo Discord para las vistas previas (datos de ejemplo).   */
@@ -12,7 +13,7 @@ function Mention({ children }: { children: ReactNode }) {
   return <span className="rounded bg-[#5865F2]/30 px-0.5 font-medium text-[#c9cdfb]">{children}</span>;
 }
 
-function BotMessage({ children, time = "hoy a las 09:00" }: { children: ReactNode; time?: string }) {
+function BotMessage({ children, time }: { children: ReactNode; time: string }) {
   return (
     <div className="flex gap-3">
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -82,7 +83,7 @@ type Feature = {
   preview: ReactNode;
 };
 
-const FEATURES: Feature[] = [
+const FEATURES_ES: Feature[] = [
   {
     id: "embeds",
     icon: "embeds",
@@ -195,7 +196,7 @@ const FEATURES: Feature[] = [
     points: ["Uno o varios roles por persona", "Cualquier emoji, incluso los del servidor", "Sin comandos"],
     preview: (
       <DiscordWindow channel="#roles">
-        <BotMessage>
+        <BotMessage time="hoy a las 09:00">
           <Embed color="#23a55a">
             <p className="text-base font-semibold text-white">Elige tus roles</p>
             <div className="flex flex-col gap-1 text-sm text-zinc-300">
@@ -230,7 +231,7 @@ const FEATURES: Feature[] = [
     points: ["Texto, emoji y color del botón a tu gusto", "Elige quién ve los tickets", "Mensaje de bienvenida al abrir"],
     preview: (
       <DiscordWindow channel="#soporte">
-        <BotMessage>
+        <BotMessage time="hoy a las 09:00">
           <Embed color="#5865f2">
             <p className="text-base font-semibold text-white">¿Necesitas ayuda?</p>
             <p className="text-sm text-zinc-300">
@@ -257,7 +258,12 @@ const FEATURES: Feature[] = [
       <div className="flex flex-col gap-3">
         <DiscordWindow channel="@Hubbert">
           <BotMessage time="hoy a las 12:00">
-            <EmbedPreviewInline />
+            <Embed color="#eb459e">
+              <p className="text-base font-semibold text-white">📣 ¡Llegó la temporada 3!</p>
+              <p className="text-sm text-zinc-300">
+                Nuevos canales, eventos semanales y premios para los más activos. ¡Nos vemos en el servidor!
+              </p>
+            </Embed>
           </BotMessage>
         </DiscordWindow>
         <p className="flex items-center justify-center gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
@@ -269,16 +275,199 @@ const FEATURES: Feature[] = [
   },
 ];
 
-function EmbedPreviewInline() {
-  return (
-    <Embed color="#eb459e">
-      <p className="text-base font-semibold text-white">📣 ¡Llegó la temporada 3!</p>
-      <p className="text-sm text-zinc-300">
-        Nuevos canales, eventos semanales y premios para los más activos. ¡Nos vemos en el servidor!
-      </p>
-    </Embed>
-  );
-}
+const FEATURES_EN: Feature[] = [
+  {
+    id: "embeds",
+    icon: "embeds",
+    title: "Custom embeds",
+    short: "Embeds",
+    description: "Design eye-catching messages with colors, images and fields, seeing the result as you type.",
+    points: ["Live preview", "Custom name and avatar", "Save them and resend anytime"],
+    preview: (
+      <DiscordWindow channel="#announcements">
+        <EmbedPreview
+          todayLabel="Today"
+          data={{
+            title: "🏆 Valorant tournament this Saturday",
+            description: "Build your team of **5 players** and sign up before Friday.\nSpots are limited!",
+            color: 0xfa4454,
+            fields: [
+              { name: "📅 Date", value: "Saturday 9 PM", inline: true },
+              { name: "🎁 Prize", value: "Nitro x5", inline: true },
+              { name: "📍 Channel", value: "Tournaments", inline: true },
+            ],
+            footerText: "Hosted by The Crew staff",
+            showTimestamp: true,
+          }}
+        />
+      </DiscordWindow>
+    ),
+  },
+  {
+    id: "bienvenida",
+    icon: "bienvenida",
+    title: "Welcome messages",
+    short: "Welcome",
+    description: "Greet every new member with a message and a card with their avatar, generated automatically.",
+    points: ["Card with your background and colors", "Variables like {usuario} or {servidor}", "Mention the new member"],
+    preview: (
+      <DiscordWindow channel="#welcome">
+        <BotMessage time="Today at 6:42 PM">
+          <p className="text-sm text-zinc-300">
+            Hey <Mention>@new_member</Mention>, welcome to <strong className="text-white">The Crew</strong>! Check out #rules 👋
+          </p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/demo/welcome-card/en"
+            alt="Sample welcome card with the new member's avatar"
+            width={1024}
+            height={450}
+            loading="lazy"
+            className="mt-1 w-full max-w-md rounded-lg"
+          />
+        </BotMessage>
+      </DiscordWindow>
+    ),
+  },
+  {
+    id: "cumpleanos",
+    icon: "birthdays",
+    title: "Automatic birthdays",
+    short: "Birthdays",
+    description: "Save your community's birthdays and Hubbert sends the greeting on its own, right on the day.",
+    points: ["Customizable message", "Copy birthdays between servers", "Monthly birthday summary"],
+    preview: (
+      <DiscordWindow channel="#general">
+        <BotMessage time="Today at 12:00 AM">
+          <p className="text-sm text-zinc-300">
+            🎉 Happy birthday, <Mention>@user</Mention>! 🎂
+          </p>
+          <Reactions
+            items={[
+              { emoji: "🎂", count: 24, mine: true },
+              { emoji: "🥳", count: 17 },
+              { emoji: "❤️", count: 9 },
+            ]}
+          />
+        </BotMessage>
+      </DiscordWindow>
+    ),
+  },
+  {
+    id: "recordatorios",
+    icon: "reminders",
+    title: "Reminders",
+    short: "Reminders",
+    description: "Give a heads-up before an important date: just once or with a daily countdown.",
+    points: ["Day-by-day countdown", "Message, color and image your way", "Pause anytime"],
+    preview: (
+      <DiscordWindow channel="#announcements">
+        <BotMessage time="Yesterday at 12:05 AM">
+          <Embed color="#f0b232">
+            <p className="text-sm text-zinc-300">
+              📌 Tomorrow: <strong className="text-white">Server anniversary</strong>
+            </p>
+          </Embed>
+        </BotMessage>
+        <BotMessage time="Today at 12:05 AM">
+          <Embed color="#f0b232">
+            <p className="text-sm text-zinc-300">
+              📌 Today&apos;s the day! <strong className="text-white">Server anniversary</strong> 🎉
+            </p>
+          </Embed>
+        </BotMessage>
+      </DiscordWindow>
+    ),
+  },
+  {
+    id: "roles",
+    icon: "roles",
+    title: "Reaction roles",
+    short: "Roles",
+    description: "Set up a panel and let each member pick their roles by reacting with an emoji.",
+    points: ["One or multiple roles per person", "Any emoji, even custom server ones", "No commands"],
+    preview: (
+      <DiscordWindow channel="#roles">
+        <BotMessage time="Today at 9:00 AM">
+          <Embed color="#23a55a">
+            <p className="text-base font-semibold text-white">Pick your roles</p>
+            <div className="flex flex-col gap-1 text-sm text-zinc-300">
+              <p>
+                🎮 → <Mention>@Gamer</Mention>
+              </p>
+              <p>
+                🎵 → <Mention>@Music</Mention>
+              </p>
+              <p>
+                🎨 → <Mention>@Artist</Mention>
+              </p>
+            </div>
+          </Embed>
+          <Reactions
+            items={[
+              { emoji: "🎮", count: 42, mine: true },
+              { emoji: "🎵", count: 18 },
+              { emoji: "🎨", count: 11 },
+            ]}
+          />
+        </BotMessage>
+      </DiscordWindow>
+    ),
+  },
+  {
+    id: "tickets",
+    icon: "tickets",
+    title: "Support tickets",
+    short: "Tickets",
+    description: "A button opens a private channel between the member and your team. Organized support, no lost DMs.",
+    points: ["Button text, emoji and color your way", "Choose who can see tickets", "Welcome message on open"],
+    preview: (
+      <DiscordWindow channel="#support">
+        <BotMessage time="Today at 9:00 AM">
+          <Embed color="#5865f2">
+            <p className="text-base font-semibold text-white">Need help?</p>
+            <p className="text-sm text-zinc-300">
+              Press the button and a private channel with the staff will open. We&apos;ll get back to you as soon as possible.
+            </p>
+          </Embed>
+          <div>
+            <span className="inline-flex items-center gap-1.5 rounded bg-[#5865F2] px-4 py-1.5 text-sm font-medium text-white">
+              🎫 Open ticket
+            </span>
+          </div>
+        </BotMessage>
+      </DiscordWindow>
+    ),
+  },
+  {
+    id: "masivos",
+    icon: "masivos",
+    title: "Mass messages",
+    short: "Mass DMs",
+    description: "Send a direct message to every member with certain roles, all at once.",
+    points: ["Filter by roles", "Test message before sending", "Track sending progress"],
+    preview: (
+      <div className="flex flex-col gap-3">
+        <DiscordWindow channel="@Hubbert">
+          <BotMessage time="Today at 12:00 PM">
+            <Embed color="#eb459e">
+              <p className="text-base font-semibold text-white">📣 Season 3 is here!</p>
+              <p className="text-sm text-zinc-300">
+                New channels, weekly events and prizes for the most active members. See you on the server!
+              </p>
+            </Embed>
+          </BotMessage>
+        </DiscordWindow>
+        <p className="flex items-center justify-center gap-2 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+          <span className="h-2 w-2 rounded-full bg-emerald-500" />
+          Sent to 128 members with the <span className="font-semibold text-[#5865F2]">@Member</span> role
+        </p>
+      </div>
+    ),
+  },
+];
+
+const FEATURES: Record<Locale, Feature[]> = { es: FEATURES_ES, en: FEATURES_EN };
 
 /* ------------------------------------------------------------------ */
 /* Tabs                                                                */
@@ -287,21 +476,23 @@ function EmbedPreviewInline() {
 /** Cada cuánto avanza solo el carrusel, hasta que el usuario elige una función. */
 const AUTO_ADVANCE_MS = 7000;
 
-export function FeatureShowcase() {
+export function FeatureShowcase({ locale }: { locale: Locale }) {
+  const features = FEATURES[locale];
+  const t = getDictionary(locale).showcase;
   const [active, setActive] = useState(0);
   // Avanza solo para mostrar que hay más funciones; se detiene para siempre al primer clic.
   const [autoplay, setAutoplay] = useState(true);
   const [hovering, setHovering] = useState(false);
   const tabsRef = useRef<(HTMLButtonElement | null)[]>([]);
   const baseId = useId();
-  const total = FEATURES.length;
+  const total = features.length;
   const running = autoplay && !hovering;
 
   useEffect(() => {
     // Con "reducir movimiento" activado no avanza solo.
     if (!running || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setTimeout(() => setActive((a) => (a + 1) % total), AUTO_ADVANCE_MS);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setActive((a) => (a + 1) % total), AUTO_ADVANCE_MS);
+    return () => clearTimeout(timer);
   }, [running, active, total]);
 
   function select(i: number, focus = false) {
@@ -330,19 +521,19 @@ export function FeatureShowcase() {
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#5865F2] opacity-60" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-[#5865F2]" />
           </span>
-          <span className="lg:hidden">Toca una función para ver cómo se ve</span>
-          <span className="hidden lg:inline">Elige una función para ver cómo se ve</span>
+          <span className="lg:hidden">{t.hintMobile}</span>
+          <span className="hidden lg:inline">{t.hintDesktop}</span>
         </p>
 
         {/* Funciones: chips que se acomodan en varias líneas en celular, lista vertical en desktop */}
         <div
           role="tablist"
-          aria-label="Funciones de Hubbert"
+          aria-label={t.tablist}
           aria-orientation="vertical"
           onKeyDown={onKeyDown}
           className="flex flex-wrap justify-center gap-2 lg:flex-col lg:flex-nowrap lg:justify-start"
         >
-          {FEATURES.map((f, i) => {
+          {features.map((f, i) => {
             const selected = i === active;
             return (
               <button
@@ -399,7 +590,7 @@ export function FeatureShowcase() {
 
       {/* Paneles: todos quedan en el HTML (bueno para SEO), solo se muestra el activo */}
       <div className="flex min-w-0 flex-col gap-4">
-        {FEATURES.map((f, i) => (
+        {features.map((f, i) => (
           <div
             key={f.id}
             role="tabpanel"
@@ -432,18 +623,18 @@ export function FeatureShowcase() {
           <button
             type="button"
             onClick={() => select(active - 1)}
-            aria-label="Función anterior"
+            aria-label={t.prev}
             className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-zinc-200 bg-white/70 text-zinc-600 transition-colors hover:border-[#5865F2] hover:text-[#5865F2] dark:border-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-300"
           >
             <Icon name="chevronLeft" />
           </button>
           <div className="flex items-center gap-1.5">
-            {FEATURES.map((f, i) => (
+            {features.map((f, i) => (
               <button
                 key={f.id}
                 type="button"
                 onClick={() => select(i)}
-                aria-label={`Ver ${f.title}`}
+                aria-label={`${t.view} ${f.title}`}
                 className={`h-2 cursor-pointer rounded-full transition-all ${
                   i === active ? "w-6 bg-[#5865F2]" : "w-2 bg-zinc-300 hover:bg-zinc-400 dark:bg-zinc-700 dark:hover:bg-zinc-600"
                 }`}
@@ -455,7 +646,7 @@ export function FeatureShowcase() {
             onClick={() => select(active + 1)}
             className="flex h-9 cursor-pointer items-center gap-1 rounded-full border border-zinc-200 bg-white/70 pl-3.5 pr-2.5 text-sm font-medium text-zinc-600 transition-colors hover:border-[#5865F2] hover:text-[#5865F2] dark:border-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-300"
           >
-            Siguiente
+            {t.next}
             <Icon name="chevronRight" />
           </button>
         </div>

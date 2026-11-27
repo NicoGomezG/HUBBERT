@@ -1,15 +1,21 @@
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
+import { getDictionary, type Locale } from "@/lib/i18n";
+import { SITE_NAME } from "@/lib/site";
 
-export const alt = "Hubbert · Bot de Discord gratis hecho en Chile";
-export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
+export const OG_SIZE = { width: 1200, height: 630 };
 
-const logoData = await readFile(join(process.cwd(), "public/logo.png"), "base64");
-const logoSrc = `data:image/png;base64,${logoData}`;
+export function ogAlt(locale: Locale): string {
+  return `${SITE_NAME} · ${getDictionary(locale).meta.title}`;
+}
 
-export default async function Image() {
+/** Imagen Open Graph de la home, en el idioma indicado. */
+export async function renderOgImage(locale: Locale) {
+  const t = getDictionary(locale).meta;
+  const logoData = await readFile(join(process.cwd(), "public/logo.png"), "base64");
+  const logoSrc = `data:image/png;base64,${logoData}`;
+
   return new ImageResponse(
     (
       <div
@@ -28,9 +34,7 @@ export default async function Image() {
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={logoSrc} width={160} height={160} alt="" />
         <div style={{ fontSize: 84, fontWeight: 700 }}>Hubbert</div>
-        <div style={{ fontSize: 36, color: "#a1a1aa" }}>
-          El bot de Discord para tu comunidad, gratis y en español
-        </div>
+        <div style={{ fontSize: 36, color: "#a1a1aa" }}>{t.ogTagline}</div>
         <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 28, color: "#d4d4d8" }}>
           <div style={{ display: "flex", flexDirection: "column", width: 48, height: 32, borderRadius: 4, overflow: "hidden" }}>
             <div style={{ display: "flex", height: 16 }}>
@@ -39,10 +43,10 @@ export default async function Image() {
             </div>
             <div style={{ height: 16, background: "#D52B1E" }} />
           </div>
-          Hecho en Chile
+          {t.ogMadeIn}
         </div>
       </div>
     ),
-    size,
+    OG_SIZE,
   );
 }

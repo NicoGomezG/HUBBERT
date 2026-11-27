@@ -3,9 +3,6 @@ export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://hubbert.ve
 
 export const SITE_NAME = "Hubbert";
 
-export const SITE_DESCRIPTION =
-  "Hubbert es un bot de Discord gratis y hecho en Chile: embeds personalizados, mensajes de bienvenida, cumpleaños automáticos, recordatorios, roles por reacción y tickets, todo desde un panel web.";
-
 /** Servidor de soporte/comunidad de Hubbert. */
 export const DISCORD_INVITE_URL = "https://discord.gg/uNkB2Z49EE";
 

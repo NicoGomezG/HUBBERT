@@ -26,7 +26,8 @@ export interface EmbedPreviewData {
 const DEFAULT_SENDER_NAME = "Hubbert";
 const DEFAULT_SENDER_AVATAR = "/logo.png";
 
-export function EmbedPreview({ data }: { data: EmbedPreviewData }) {
+/** `todayLabel` permite traducir la marca de tiempo ("hoy"), p. ej. en la home en inglés. */
+export function EmbedPreview({ data, todayLabel = "hoy" }: { data: EmbedPreviewData; todayLabel?: string }) {
   const barColor = data.color != null ? `#${data.color.toString(16).padStart(6, "0")}` : "#4b4d53";
   const isEmpty =
     !data.title &&
@@ -47,7 +48,7 @@ export function EmbedPreview({ data }: { data: EmbedPreviewData }) {
         <div className="flex items-center gap-1.5">
           <span className="text-sm font-medium text-white">{data.senderName || DEFAULT_SENDER_NAME}</span>
           <span className="rounded bg-[#5865F2] px-1 text-[10px] font-semibold leading-4 text-white">APP</span>
-          <span className="text-xs text-zinc-400">hoy</span>
+          <span className="text-xs text-zinc-400">{todayLabel}</span>
         </div>
         <div className="flex gap-3 rounded border-l-4 bg-[#2b2d31] p-4" style={{ borderColor: barColor }}>
           <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -96,7 +97,7 @@ export function EmbedPreview({ data }: { data: EmbedPreviewData }) {
                   <img src={data.footerIconUrl} alt="" className="h-5 w-5 rounded-full" />
                 )}
                 <span className="text-xs text-zinc-400">
-                  {[data.footerText, data.showTimestamp ? "hoy" : null].filter(Boolean).join(" • ")}
+                  {[data.footerText, data.showTimestamp ? todayLabel : null].filter(Boolean).join(" • ")}
                 </span>
               </div>
             )}

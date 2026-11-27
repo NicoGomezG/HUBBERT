@@ -1,23 +1,14 @@
-import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { FeatureShowcase } from "@/components/home/FeatureShowcase";
+import { LanguageSwitch } from "@/components/home/LanguageSwitch";
 import { ChileFlag } from "@/components/ui/ChileFlag";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { MERCADOPAGO_URL } from "@/lib/donations";
-import { DISCORD_INVITE_URL, SITE_DESCRIPTION, SITE_NAME, SITE_URL, SUGGESTIONS_DISCORD_URL } from "@/lib/site";
+import { getDictionary, localePath, type Locale } from "@/lib/i18n";
+import { DISCORD_INVITE_URL, SITE_NAME, SITE_URL, SUGGESTIONS_DISCORD_URL } from "@/lib/site";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-
-export const metadata: Metadata = {
-  alternates: { canonical: "/" },
-};
-
-const STEPS = [
-  { title: "Conecta tu Discord", description: "Inicia sesión con tu cuenta de Discord, sin crear contraseñas nuevas." },
-  { title: "Invita a Hubbert", description: "Elige el servidor que administras y agrega el bot en un par de clics." },
-  { title: "Configura a tu pinta", description: "Activa los módulos que quieras desde el panel y listo." },
-];
 
 /** Botones destacados (donar / sugerencias): sólidos, con ícono y sombra de color para que llamen la atención. */
 const CTA_BASE =
@@ -29,63 +20,11 @@ const CTA_STYLES = {
 const CTA_ICONS: Record<keyof typeof CTA_STYLES, IconName> = { donate: "donaciones", suggest: "sugerencias" };
 
 type FaqLink = { label: string; href: string; variant: keyof typeof CTA_STYLES };
-
-const FAQ: { q: string; a: string; highlight?: boolean; links?: FaqLink[] }[] = [
-  {
-    q: "¿Hubbert es gratis?",
-    a: "Sí, todas las funciones son gratis. Si te gusta el proyecto puedes apoyarlo con una donación, pero no es obligatorio.",
-  },
-  {
-    q: "¿Necesito saber programar?",
-    a: "No. Todo se configura desde el panel web con formularios y vista previa; no hay que escribir comandos ni código.",
-  },
-  {
-    q: "¿Qué permisos necesito?",
-    a: "Tienes que tener permiso de administrar el servidor en Discord para poder configurarlo desde el panel.",
-  },
-  {
-    q: "¿Hubbert está en español?",
-    a: "Sí. Hubbert está hecho en Chile, completamente en español y pensado para comunidades hispanohablantes.",
-  },
-  {
-    q: "¿Puedo aportar al proyecto?",
-    a: "¡Claro! Puedes apoyar con una donación para mantener los servidores, o dejar tus ideas y sugerencias en nuestro servidor de Discord. Todo aporte ayuda a que Hubbert siga creciendo.",
-    highlight: true,
-    links: [
-      { label: "Donar con Mercado Pago", href: MERCADOPAGO_URL, variant: "donate" },
-      { label: "Sugerencias en Discord", href: SUGGESTIONS_DISCORD_URL, variant: "suggest" },
-    ],
-  },
-];
-
-const JSON_LD = {
-  "@context": "https://schema.org",
-  "@graph": [
-    {
-      "@type": "SoftwareApplication",
-      name: SITE_NAME,
-      url: SITE_URL,
-      description: SITE_DESCRIPTION,
-      applicationCategory: "CommunicationApplication",
-      operatingSystem: "Discord",
-      inLanguage: "es",
-      offers: { "@type": "Offer", price: "0", priceCurrency: "CLP" },
-      countryOfOrigin: { "@type": "Country", name: "Chile" },
-    },
-    {
-      "@type": "FAQPage",
-      mainEntity: FAQ.map(({ q, a }) => ({
-        "@type": "Question",
-        name: q,
-        acceptedAnswer: { "@type": "Answer", text: a },
-      })),
-    },
-  ],
-};
+type FaqItem = { q: string; a: string; highlight?: boolean; links?: FaqLink[] };
 
 const CARD = "rounded-xl border border-zinc-200 bg-white/70 backdrop-blur-xl dark:border-zinc-800 dark:bg-zinc-950/60";
 
-export default async function Home() {
+export async function HomePage({ locale }: { locale: Locale }) {
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
@@ -95,35 +34,77 @@ export default async function Home() {
     redirect("/servers");
   }
 
+  const t = getDictionary(locale);
+  const loginHref = localePath(locale, "/login");
+
+  const faq: FaqItem[] = [
+    ...t.faq.items,
+    {
+      ...t.faq.contribute,
+      highlight: true,
+      links: [
+        { label: t.faq.donateLink, href: MERCADOPAGO_URL, variant: "donate" },
+        { label: t.faq.suggestLink, href: SUGGESTIONS_DISCORD_URL, variant: "suggest" },
+      ],
+    },
+  ];
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        name: SITE_NAME,
+        url: `${SITE_URL}${localePath(locale)}`.replace(/\/$/, ""),
+        description: t.meta.description,
+        applicationCategory: "CommunicationApplication",
+        operatingSystem: "Discord",
+        inLanguage: locale,
+        offers: { "@type": "Offer", price: "0", priceCurrency: t.meta.priceCurrency },
+        countryOfOrigin: { "@type": "Country", name: "Chile" },
+      },
+      {
+        "@type": "FAQPage",
+        inLanguage: locale,
+        mainEntity: faq.map(({ q, a }) => ({
+          "@type": "Question",
+          name: q,
+          acceptedAnswer: { "@type": "Answer", text: a },
+        })),
+      },
+    ],
+  };
+
   return (
     <div className="relative flex min-h-screen flex-col bg-zinc-50 dark:bg-black">
       <div aria-hidden className="app-backdrop" />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD).replace(/</g, "\\u003c") }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
+
+      <div className="absolute right-4 top-4 z-10 sm:right-8 sm:top-6">
+        <LanguageSwitch locale={locale} />
+      </div>
 
       <main className="relative flex flex-1 flex-col items-center gap-20 px-4 py-16 sm:px-8 sm:py-24">
         {/* Hero */}
         <section className="flex w-full max-w-xl flex-col items-center gap-5 text-center">
-          <Image src="/logo.png" alt="Logo de Hubbert" width={80} height={80} priority />
+          <Image src="/logo.png" alt={t.hero.logoAlt} width={80} height={80} priority />
           <span className="inline-flex items-center gap-2 rounded-full border border-zinc-200 bg-white/70 px-3 py-1 text-xs font-medium text-zinc-600 backdrop-blur dark:border-zinc-800 dark:bg-zinc-950/60 dark:text-zinc-300">
             <ChileFlag className="h-3 w-auto" />
-            Bot de Discord hecho en Chile
+            {t.hero.badge}
           </span>
           <h1 className="text-3xl font-semibold tracking-tight text-zinc-900 sm:text-4xl dark:text-zinc-50">
-            Hubbert, el bot de Discord para tu comunidad
+            {t.hero.title}
           </h1>
-          <p className="text-base text-zinc-500 dark:text-zinc-400">
-            Embeds, bienvenidas, cumpleaños, recordatorios, roles y tickets. Todo gratis, en español y configurable
-            desde un panel web.
-          </p>
+          <p className="text-base text-zinc-500 dark:text-zinc-400">{t.hero.subtitle}</p>
           <div className="mt-2 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
             <Link
-              href="/login"
+              href={loginHref}
               className="flex items-center justify-center gap-2 rounded-md bg-[#5865F2] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#4752C4]"
             >
-              Conectar con Discord
+              {t.hero.connect}
             </Link>
             <a
               href={DISCORD_INVITE_URL}
@@ -131,16 +112,11 @@ export default async function Home() {
               rel="noopener noreferrer"
               className="flex items-center justify-center rounded-md border border-zinc-300 bg-white/70 px-5 py-2.5 text-sm font-medium text-zinc-700 transition-colors hover:bg-white dark:border-zinc-700 dark:bg-zinc-950/60 dark:text-zinc-200 dark:hover:bg-zinc-900"
             >
-              Únete a la comunidad
+              {t.hero.community}
             </a>
-            <a
-              href={MERCADOPAGO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={CTA_STYLES.donate}
-            >
+            <a href={MERCADOPAGO_URL} target="_blank" rel="noopener noreferrer" className={CTA_STYLES.donate}>
               <Icon name="donaciones" />
-              Donar
+              {t.hero.donate}
             </a>
           </div>
         </section>
@@ -149,24 +125,24 @@ export default async function Home() {
         <section aria-labelledby="funciones" className="flex w-full max-w-5xl flex-col gap-6">
           <div className="flex flex-col items-center gap-2 text-center">
             <h2 id="funciones" className="text-xl font-semibold text-zinc-900 dark:text-zinc-50">
-              Todo lo que tu servidor necesita
+              {t.features.title}
             </h2>
-            <p className="text-sm text-zinc-500 dark:text-zinc-400">
-              Así se ve en Discord. Y todo se configura desde el panel web, sin comandos ni código.
-            </p>
+            <p className="text-sm text-zinc-500 dark:text-zinc-400">{t.features.subtitle}</p>
           </div>
-          <FeatureShowcase />
+          <FeatureShowcase locale={locale} />
         </section>
 
         {/* Cómo funciona */}
         <section aria-labelledby="como-funciona" className="flex w-full max-w-5xl flex-col gap-6">
           <h2 id="como-funciona" className="text-center text-xl font-semibold text-zinc-900 dark:text-zinc-50">
-            Empieza en tres pasos
+            {t.steps.title}
           </h2>
           <ol className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            {STEPS.map((s, i) => (
+            {t.steps.items.map((s, i) => (
               <li key={s.title} className={`${CARD} flex flex-col gap-2 p-5`}>
-                <span className="text-xs font-semibold text-[#5865F2]">Paso {i + 1}</span>
+                <span className="text-xs font-semibold text-[#5865F2]">
+                  {t.steps.step} {i + 1}
+                </span>
                 <h3 className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">{s.title}</h3>
                 <p className="text-sm text-zinc-500 dark:text-zinc-400">{s.description}</p>
               </li>
@@ -177,10 +153,10 @@ export default async function Home() {
         {/* Preguntas frecuentes */}
         <section aria-labelledby="faq" className="flex w-full max-w-3xl flex-col gap-6">
           <h2 id="faq" className="text-center text-xl font-semibold text-zinc-900 dark:text-zinc-50">
-            Preguntas frecuentes
+            {t.faq.title}
           </h2>
           <div className="flex flex-col gap-3">
-            {FAQ.map(({ q, a, highlight, links }) => (
+            {faq.map(({ q, a, highlight, links }) => (
               <details
                 key={q}
                 open={highlight}
@@ -214,13 +190,13 @@ export default async function Home() {
 
         {/* CTA final */}
         <section className={`${CARD} flex w-full max-w-3xl flex-col items-center gap-4 p-8 text-center`}>
-          <h2 className="text-xl font-semibold text-zinc-900 dark:text-zinc-50">¿Listo para probar Hubbert?</h2>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">Conecta tu cuenta y configura tu servidor en minutos.</p>
+          <h2 className="text-xl font-semibold text-zinc-900 dark:text-zinc-50">{t.cta.title}</h2>
+          <p className="text-sm text-zinc-500 dark:text-zinc-400">{t.cta.subtitle}</p>
           <Link
-            href="/login"
+            href={loginHref}
             className="rounded-md bg-[#5865F2] px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-[#4752C4]"
           >
-            Conectar con Discord
+            {t.cta.button}
           </Link>
         </section>
       </main>
@@ -229,11 +205,14 @@ export default async function Home() {
         <div className="mx-auto flex max-w-5xl flex-col items-center justify-between gap-3 text-xs text-zinc-500 sm:flex-row dark:text-zinc-400">
           <span>© {new Date().getFullYear()} Hubbert</span>
           <span className="inline-flex items-center gap-2">
-            Hecho en Chile con cariño <ChileFlag />
+            {t.footer.madeIn} <ChileFlag />
           </span>
-          <a href={DISCORD_INVITE_URL} target="_blank" rel="noopener noreferrer" className="hover:text-zinc-900 dark:hover:text-zinc-50">
-            Servidor de soporte
-          </a>
+          <div className="flex items-center gap-4">
+            <a href={DISCORD_INVITE_URL} target="_blank" rel="noopener noreferrer" className="hover:text-zinc-900 dark:hover:text-zinc-50">
+              {t.footer.support}
+            </a>
+            <LanguageSwitch locale={locale} variant="link" />
+          </div>
         </div>
       </footer>
     </div>
